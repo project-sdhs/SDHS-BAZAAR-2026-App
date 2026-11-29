@@ -34,7 +34,11 @@ Future<void> _pumpMap(WidgetTester tester, {String? selected = 'a'}) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
-      home: MapPage(markers: _markers, initialSelectedBoothId: selected),
+      home: MapPage(
+        markers: _markers,
+        initialSelectedBoothId: selected,
+        use3DMap: false,
+      ),
     ),
   );
 }

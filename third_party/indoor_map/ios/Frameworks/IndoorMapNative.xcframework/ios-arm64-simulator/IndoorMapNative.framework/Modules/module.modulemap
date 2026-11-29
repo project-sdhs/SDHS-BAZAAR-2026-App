@@ -1,0 +1,5 @@
+framework module IndoorMapNative {
+    umbrella header "IndoorMapNative.h"
+    export *
+    module * { export * }
+}

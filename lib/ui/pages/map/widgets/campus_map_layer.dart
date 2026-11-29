@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/map_marker.dart';
-import '../../../components/basic/booth_category_icon.dart';
-import 'booth_marker.dart';
-import 'cluster_marker.dart';
+import 'map_marker_view.dart';
 
+/// 3D 지도를 쓸 수 없는 환경(웹 · 위젯 테스트)에서 쓰는 2D 대체 레이어.
 class CampusMapLayer extends StatelessWidget {
   const CampusMapLayer({
     super.key,
@@ -43,7 +42,12 @@ class CampusMapLayer extends StatelessWidget {
                     BoothMapMarker() => const Offset(-0.5, -1),
                     ClusterMapMarker() => const Offset(-0.5, -0.5),
                   },
-                  child: _buildMarker(marker),
+                  child: MapMarkerView(
+                    marker: marker,
+                    selectedBoothId: selectedBoothId,
+                    onBoothTap: onBoothTap,
+                    onClusterTap: onClusterTap,
+                  ),
                 ),
               ),
           ],
@@ -51,17 +55,4 @@ class CampusMapLayer extends StatelessWidget {
       ),
     );
   }
-
-  Widget _buildMarker(MapMarker marker) => switch (marker) {
-    BoothMapMarker() => BoothMarker(
-      name: marker.name,
-      icon: marker.category.icon,
-      selected: marker.id == selectedBoothId,
-      onTap: onBoothTap == null ? null : () => onBoothTap!(marker),
-    ),
-    ClusterMapMarker() => ClusterMarker(
-      count: marker.count,
-      onTap: onClusterTap == null ? null : () => onClusterTap!(marker),
-    ),
-  };
 }

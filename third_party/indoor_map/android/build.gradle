@@ -1,0 +1,20 @@
+group = 'dev.indoor.map.flutter'
+version = '0.1.0'
+buildscript {
+    ext.kotlin_version = '2.2.21'
+    repositories { google(); mavenCentral() }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.11.2'
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+    }
+}
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+android {
+    namespace = 'dev.indoor.map.flutter'
+    compileSdk = 35
+    defaultConfig { minSdk = 24; consumerProguardFiles 'consumer-rules.pro' }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = '17' }
+}
+repositories { google(); mavenCentral() }

@@ -1,0 +1,18 @@
+{
+  "package": "indoor_map",
+  "version": "0.1.0",
+  "sourceCommit": "926960c8712ff74125fdba838059a110d73fe991",
+  "dirty": false,
+  "targets": [
+    "android-arm64-v8a",
+    "android-x86_64",
+    "ios-arm64",
+    "ios-arm64-simulator"
+  ],
+  "binaries": {
+    "android/src/main/jniLibs/arm64-v8a/libindoor_map.so": "347ece7d6867736d8e6f6c32ab4b52acae55835b7f59f199202a04a221a65a51",
+    "android/src/main/jniLibs/x86_64/libindoor_map.so": "75890209ce54f7ad05530621fc0b73fcec504602670ae4593d0c3d320102526f",
+    "ios/Frameworks/IndoorMapNative.xcframework/ios-arm64/IndoorMapNative.framework/IndoorMapNative": "a7cb4484e53fe7d2e7d045e74b76dc7a8b507f2d0f144ecb753ef04bf441200a",
+    "ios/Frameworks/IndoorMapNative.xcframework/ios-arm64-simulator/IndoorMapNative.framework/IndoorMapNative": "9e1265f885a302d42dbb82b4821b21f47ffeb307c24c27213b5d6750ab808adc"
+  }
+}

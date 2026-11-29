@@ -1,0 +1,1 @@
+The upstream manifest declares MIT and names Steven Sheldon as author. No standalone license is included at this revision. The accompanying standard MIT text is from https://github.com/spdx/license-list-data/blob/main/text/MIT.txt (Git blob d817195dad53ec992418c28ffca5fbd1cd86502a), attributed to that author without inventing a copyright year.
