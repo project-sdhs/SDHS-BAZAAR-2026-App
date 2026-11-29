@@ -15,15 +15,20 @@ class BoothRepository {
   /// 응답 모양이 다르면 [FormatException] 을 던집니다.
   Future<List<Booth>> booths({String sort = 'grade', String? query}) async {
     final q = query?.trim();
-    final items = _items(
-      await _api.getJson(
-        '/booths',
-        query: {'sort': sort, if (q != null && q.isNotEmpty) 'q': q},
-      ),
-      '부스 목록',
-    );
+    final items = await _boothItems({
+      'sort': sort,
+      if (q != null && q.isNotEmpty) 'q': q,
+    });
     return items.map((item) => Booth.fromJson(item)).toList();
   }
+
+  /// 열린 부스 전체 목록의 개수. 별도의 개수 API는 사용하지 않습니다.
+  Future<int> openBoothCount() async =>
+      (await _boothItems({'status': 'open'})).length;
+
+  Future<List<Map<String, Object?>>> _boothItems(
+    Map<String, String> query,
+  ) async => _items(await _api.getJson('/booths', query: query), '부스 목록');
 
   /// 앱이 끝날 때 HTTP 연결을 닫습니다.
   void close() => _api.close();
@@ -46,6 +51,11 @@ class BoothRepository {
     if (body is! Map<String, Object?> || body['items'] is! List) {
       throw FormatException('$what 응답에 items 가 없어요');
     }
-    return (body['items']! as List).cast<Map<String, Object?>>();
+    return (body['items']! as List).map((item) {
+      if (item is! Map<String, Object?>) {
+        throw FormatException('$what 항목이 올바르지 않아요');
+      }
+      return item;
+    }).toList();
   }
 }
