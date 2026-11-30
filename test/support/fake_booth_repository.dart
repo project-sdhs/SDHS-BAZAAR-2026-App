@@ -8,12 +8,20 @@ class FakeBoothRepository extends BoothRepository {
   FakeBoothRepository({
     Future<List<PopularBooth>> Function()? popular,
     Future<List<Booth>> Function(String sort, String? query)? booths,
+    this.openCount,
   }) : _popular = popular ?? (() async => const []),
        _booths = booths ?? ((sort, query) async => const []),
        super(ApiClient());
 
   final Future<List<PopularBooth>> Function() _popular;
   final Future<List<Booth>> Function(String sort, String? query) _booths;
+  final Future<int> Function()? openCount;
+
+  @override
+  Future<int> openBoothCount() async {
+    if (openCount != null) return openCount!();
+    return (await booths()).where((booth) => booth.isOpen).length;
+  }
 
   @override
   Future<List<PopularBooth>> popularBooths() => _popular();

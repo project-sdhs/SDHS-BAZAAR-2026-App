@@ -1,10 +1,11 @@
-import 'package:bazaar_app/data/repositories/booth_repositories.dart';
-import 'package:bazaar_app/ui/pages/home/home_intro.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../../data/repositories/booth_repository.dart';
+import 'home_intro.dart';
 import 'home_top_bar.dart';
 
-/// 홈 탭 (임시). 실제 화면은 이후 PR 에서 만듭니다.
+/// 홈 탭. 아래로 당기면 열린 부스 개수를 다시 불러옴
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -13,28 +14,50 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  //서버에서 열린 부스 개수를 가져옴
-  late final Future<int> openBoothCount = fetchOpenBoothCount();
+  late Future<int> _openBoothCount;
+
+  @override
+  void initState() {
+    super.initState();
+    // 앱에서 제공하는 저장소를 사용하므로 테스트 응답도 주입
+    _openBoothCount = context.read<BoothRepository>().openBoothCount();
+  }
+
+  Future<void> _refresh() async {
+    final request = context.read<BoothRepository>().openBoothCount();
+    setState(() {
+      _openBoothCount = request;
+    });
+    try {
+      await request;
+    } catch (_) {
+      // 오류 문구는 HomeIntro에서 표시하고 새로고침 표시는 종료
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 학교 로고와 알림버튼이 있는 상단바
+            // 상단바는 스크롤 영역 밖에 두어 항상 고정
             HomeTopBar(
-              hasUnread: true, //파란 점 표시
+              hasUnread: true,
               onNotificationPressed: () {
-                //알림 화면으로 이동하는 코드 넣을 곳
+                // 알림 화면 연결은 별도 작업
               },
             ),
-
-            // 열린 부스 개수 + 설명 문장
-            HomeIntro(openBoothCount: openBoothCount),
-
-            // 나머지 홈 화면 내용은 여기에 추가
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _refresh,
+                child: ListView(
+                  // 내용이 짧아도 아래로 당겨 재시도
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: [HomeIntro(openBoothCount: _openBoothCount)],
+                ),
+              ),
+            ),
           ],
         ),
       ),
