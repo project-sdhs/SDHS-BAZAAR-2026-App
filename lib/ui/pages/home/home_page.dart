@@ -5,7 +5,7 @@ import '../../../data/repositories/booth_repository.dart';
 import 'home_intro.dart';
 import 'home_top_bar.dart';
 
-/// 홈 탭. 아래로 당기면 열린 부스 개수를 다시 불러옵니다.
+/// 홈 탭. 아래로 당기면 열린 부스 개수를 다시 불러옴
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -19,7 +19,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    // 앱에서 제공하는 저장소를 사용하므로 테스트 응답도 주입할 수 있습니다.
+    // 앱에서 제공하는 저장소를 사용하므로 테스트 응답도 주입
     _openBoothCount = context.read<BoothRepository>().openBoothCount();
   }
 
@@ -31,7 +31,7 @@ class _HomePageState extends State<HomePage> {
     try {
       await request;
     } catch (_) {
-      // 오류 문구는 HomeIntro에서 표시하고 새로고침 표시는 종료합니다.
+      // 오류 문구는 HomeIntro에서 표시하고 새로고침 표시는 종료
     }
   }
 
@@ -39,21 +39,26 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _refresh,
-          child: ListView(
-            // 내용이 짧아도 아래로 당겨 재시도할 수 있습니다.
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              HomeTopBar(
-                hasUnread: true,
-                onNotificationPressed: () {
-                  // 알림 화면 연결은 별도 작업입니다.
-                },
+        child: Column(
+          children: [
+            // 상단바는 스크롤 영역 밖에 두어 항상 고정
+            HomeTopBar(
+              hasUnread: true,
+              onNotificationPressed: () {
+                // 알림 화면 연결은 별도 작업
+              },
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _refresh,
+                child: ListView(
+                  // 내용이 짧아도 아래로 당겨 재시도
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: [HomeIntro(openBoothCount: _openBoothCount)],
+                ),
               ),
-              HomeIntro(openBoothCount: _openBoothCount),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
