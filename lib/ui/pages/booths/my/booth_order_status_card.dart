@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'package:bazaar_app/core/theme/app_colors.dart';
+import 'package:bazaar_app/core/theme/app_typography.dart';
+import 'package:bazaar_app/core/utils/seoul_time.dart';
+import 'package:bazaar_app/data/models/booth.dart';
 import 'package:bazaar_app/ui/components/credit_amount/credit_amount.dart';
 import 'package:bazaar_app/ui/components/feedback/app_dialog.dart';
-
-enum BoothOrderStatus {
-  preparing, // 준비 중
-  accepting, // 주문 받는 중
-  paused, //일시 정지
-  closed, // 마감
-}
 
 class BoothOrderStatusCard extends StatefulWidget {
   const BoothOrderStatusCard({
@@ -19,45 +15,24 @@ class BoothOrderStatusCard extends StatefulWidget {
     required this.totalCredits,
     required this.onStatusChanged,
     this.pausedAt,
-    this.startsAt,
-    this.isClosed = false,
-    this.isPublished = true,
-    this.isWithinOperatingHours = true,
+    this.openTime,
+    required this.orderingPaused,
   });
 
-  final BoothOrderStatus status;
-
+  // 운영 시간과 공개 여부를 반영한 서버의 status를 그대로 표시합니다.
+  final BoothStatus status;
+  final bool orderingPaused;
   final int paymentCount;
-
   final int totalCredits;
 
+  // PATCH 응답의 pausedAt은 부모 화면에서 갱신해 전달합니다.
   final DateTime? pausedAt;
 
-  // 서버에서 받은 운영 시작 시각. 준비 중일 때 표시합니다.
-  final DateTime? startsAt;
+  // Asia/Seoul 기준 "10:00" 문자열을 시간대 변환 없이 표시합니다.
+  final String? openTime;
 
-  // 서버의 마감/공개/운영 시간 조건이 겹쳐도 아래 우선순위로 하나만 표시합니다.
-  final bool isClosed;
-  final bool isPublished;
-  final bool isWithinOperatingHours;
-
-  BoothOrderStatus get effectiveStatus {
-    // 마감 → 준비 중(미공개·운영 시간 밖) → 주문 멈춤 → 주문 받는 중
-    if (isClosed || status == BoothOrderStatus.closed) {
-      return BoothOrderStatus.closed;
-    }
-    if (!isPublished ||
-        !isWithinOperatingHours ||
-        status == BoothOrderStatus.preparing) {
-      return BoothOrderStatus.preparing;
-    }
-    if (status == BoothOrderStatus.paused) {
-      return BoothOrderStatus.paused;
-    }
-    return BoothOrderStatus.accepting;
-  }
-
-  final Future<void> Function(BoothOrderStatus nextStatus) onStatusChanged;
+  // PATCH /booths/{id}/ordering 본문의 paused 값입니다.
+  final Future<void> Function(bool paused) onStatusChanged;
 
   @override
   State<BoothOrderStatusCard> createState() => _BoothOrderStatusCardState();
@@ -66,62 +41,25 @@ class BoothOrderStatusCard extends StatefulWidget {
 class _BoothOrderStatusCardState extends State<BoothOrderStatusCard> {
   bool isProcessing = false;
 
-  String get statusTitle {
-    switch (widget.effectiveStatus) {
-      case BoothOrderStatus.preparing:
-        final startsAt = widget.startsAt;
-        return startsAt == null ? '준비 중' : '준비 중 · ${formatTime(startsAt)}부터';
+  bool get isOpen => widget.status == BoothStatus.open;
+  bool get isPaused => isOpen && widget.orderingPaused;
 
-      case BoothOrderStatus.accepting:
-        return '주문 받는 중';
+  String get statusTitle => switch (widget.status) {
+    BoothStatus.closed => '오늘 마감',
+    BoothStatus.preparing =>
+      widget.openTime == null ? '준비 중' : '준비 중 · ${widget.openTime}부터',
+    BoothStatus.open => isPaused ? '주문 멈춤' : '주문 받는 중',
+  };
 
-      case BoothOrderStatus.paused:
-        return '주문 멈춤';
-
-      case BoothOrderStatus.closed:
-        return '오늘 마감';
-    }
-  }
-
-  String get buttonTitle {
-    switch (widget.effectiveStatus) {
-      case BoothOrderStatus.accepting:
-        return '긴급 정지';
-
-      case BoothOrderStatus.paused:
-        return '다시 받기';
-
-      case BoothOrderStatus.preparing:
-        return '주문 받기';
-
-      case BoothOrderStatus.closed:
-        return '마감';
-    }
-  }
-
-  String formatTime(DateTime time) {
-    final localTime = time.toLocal();
-
-    final hour = localTime.hour.toString().padLeft(2, '0');
-    final minute = localTime.minute.toString().padLeft(2, '0');
-
-    return '$hour:$minute';
-  }
+  String get buttonTitle => isPaused ? '다시 받기' : '긴급 정지';
 
   Future<void> changeStatus() async {
-    final previousStatus = widget.effectiveStatus;
-    // 준비 중·마감에는 다시 받기로 접수를 열 수 없습니다.
-    if (isProcessing ||
-        (previousStatus != BoothOrderStatus.accepting &&
-            previousStatus != BoothOrderStatus.paused)) {
-      return;
-    }
-
-    final shouldPause = previousStatus == BoothOrderStatus.accepting;
-
-    final nextStatus = shouldPause
-        ? BoothOrderStatus.paused
-        : BoothOrderStatus.accepting;
+    final previousStatus = widget.status;
+    final previousPaused = widget.orderingPaused;
+    final previousPausedAt = widget.pausedAt;
+    // 준비 중·마감에는 접수를 열 수 없습니다.
+    if (isProcessing || previousStatus != BoothStatus.open) return;
+    final shouldPause = !previousPaused;
 
     setState(() {
       isProcessing = true;
@@ -141,11 +79,13 @@ class _BoothOrderStatusCardState extends State<BoothOrderStatusCard> {
       }
 
       // 확인 창이 열린 사이 마감되거나 준비 중으로 바뀌면 요청하지 않습니다.
-      if (widget.effectiveStatus != previousStatus) {
+      if (widget.status != previousStatus ||
+          widget.orderingPaused != previousPaused ||
+          widget.pausedAt != previousPausedAt) {
         return;
       }
 
-      await widget.onStatusChanged(nextStatus);
+      await widget.onStatusChanged(shouldPause);
     } catch (error) {
       if (!mounted) {
         return;
@@ -165,9 +105,7 @@ class _BoothOrderStatusCardState extends State<BoothOrderStatusCard> {
 
   @override
   Widget build(BuildContext context) {
-    final displayedStatus = widget.effectiveStatus;
-    final isAccepting = displayedStatus == BoothOrderStatus.accepting;
-    final isPaused = displayedStatus == BoothOrderStatus.paused;
+    final isAccepting = isOpen && !widget.orderingPaused;
 
     Color statusColor = AppColors.muted;
 
@@ -195,7 +133,7 @@ class _BoothOrderStatusCardState extends State<BoothOrderStatusCard> {
         padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
 
         decoration: BoxDecoration(
-          color: isPaused ? AppColors.dangerWeak : AppColors.border,
+          color: isPaused ? AppColors.dangerWeak : AppColors.surface,
           borderRadius: BorderRadius.circular(16),
         ),
 
@@ -223,8 +161,7 @@ class _BoothOrderStatusCardState extends State<BoothOrderStatusCard> {
                       Expanded(
                         child: Text(
                           statusTitle,
-                          style: TextStyle(
-                            fontFamily: 'Pretendard',
+                          style: AppTypography.body.copyWith(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
                             height: isPaused ? 26 / 17 : 27 / 17,
@@ -244,11 +181,8 @@ class _BoothOrderStatusCardState extends State<BoothOrderStatusCard> {
                     Text(
                       widget.pausedAt == null
                           ? '정지 시각 확인 필요 · 앱과 메뉴판에서\n결제가 막혔어요'
-                          : '${formatTime(widget.pausedAt!)}부터 · 앱과 메뉴판에서\n결제가 막혔어요',
-                      style: const TextStyle(
-                        fontFamily: 'Pretendard',
-                        fontSize: 14,
-                        height: 21 / 14,
+                          : '${seoulHourMinute(widget.pausedAt!)}부터 · 앱과 메뉴판에서\n결제가 막혔어요',
+                      style: AppTypography.bodySmall.copyWith(
                         color: AppColors.body,
                       ),
                     )
@@ -280,12 +214,11 @@ class _BoothOrderStatusCardState extends State<BoothOrderStatusCard> {
               const SizedBox(width: 12),
 
               SizedBox(
-                width: 115,
                 height: 38,
                 child: TextButton(
                   onPressed: isProcessing ? null : changeStatus,
                   style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     foregroundColor: buttonColor,
@@ -296,12 +229,13 @@ class _BoothOrderStatusCardState extends State<BoothOrderStatusCard> {
                   ),
 
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       if (isProcessing)
                         SizedBox(
-                          width: 16,
-                          height: 16,
+                          width: 18,
+                          height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             color: buttonColor,
@@ -312,16 +246,15 @@ class _BoothOrderStatusCardState extends State<BoothOrderStatusCard> {
                           isAccepting
                               ? Icons.pause_circle_filled_rounded
                               : Icons.play_circle_fill_rounded,
-                          size: 16,
+                          size: 18,
                           color: buttonColor,
                         ),
 
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 4),
 
                       Text(
                         buttonTitle,
-                        style: TextStyle(
-                          fontFamily: 'Pretendard',
+                        style: AppTypography.bodySmall.copyWith(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                           color: buttonColor,

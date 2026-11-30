@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_theme.dart';
-import 'my/booth_operation_tabs.dart';
-import 'my/booth_order_status_card.dart';
+import 'package:bazaar_app/core/theme/app_theme.dart';
+import 'package:bazaar_app/data/models/booth.dart';
+import 'package:bazaar_app/ui/pages/booths/my/booth_operation_tabs.dart';
+import 'package:bazaar_app/ui/pages/booths/my/booth_order_status_card.dart';
 
 void main() {
   runApp(
@@ -22,22 +23,18 @@ class BoothPreviewPage extends StatefulWidget {
 }
 
 class _BoothPreviewPageState extends State<BoothPreviewPage> {
-  BoothOrderStatus status = BoothOrderStatus.accepting;
+  BoothStatus status = BoothStatus.open;
+  bool orderingPaused = false;
   DateTime? pausedAt;
 
-  // 미리보기용 운영 조건. 실제 운영 화면에서는 서버 값을 전달합니다.
-  bool isClosed = false;
-  bool isPublished = true;
-  bool isWithinOperatingHours = true;
+  // 서버 응답을 흉내 낸 미리보기 전용 값입니다.
+  final String openTime = '10:00';
 
   // 탭 선택 상태를 화면에서 관리합니다.
   int selectedTabIndex = 0;
 
   @override
   Widget build(BuildContext context) {
-    final today = DateTime.now();
-    final startsAt = DateTime(today.year, today.month, today.day, 10);
-
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -51,16 +48,13 @@ class _BoothPreviewPageState extends State<BoothPreviewPage> {
                   paymentCount: 31,
                   totalCredits: 93400,
                   pausedAt: pausedAt,
-                  startsAt: startsAt,
-                  isClosed: isClosed,
-                  isPublished: isPublished,
-                  isWithinOperatingHours: isWithinOperatingHours,
-                  onStatusChanged: (nextStatus) async {
+                  openTime: openTime,
+                  orderingPaused: orderingPaused,
+                  onStatusChanged: (paused) async {
                     setState(() {
-                      status = nextStatus;
-                      pausedAt = nextStatus == BoothOrderStatus.paused
-                          ? DateTime.now()
-                          : null;
+                      // 실제 화면은 PATCH 응답의 orderingPaused·pausedAt으로 갱신합니다.
+                      orderingPaused = paused;
+                      pausedAt = paused ? DateTime.now().toUtc() : null;
                     });
                   },
                 ),
