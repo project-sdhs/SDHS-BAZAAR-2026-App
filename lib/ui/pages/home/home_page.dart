@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../data/repositories/booth_repository.dart';
 import 'home_intro.dart';
 import 'home_top_bar.dart';
+import 'home_search_bar.dart';
 
 /// 홈 탭. 아래로 당기면 열린 부스 개수를 다시 불러옴
 class HomePage extends StatefulWidget {
@@ -54,7 +55,10 @@ class _HomePageState extends State<HomePage> {
                 child: ListView(
                   // 내용이 짧아도 아래로 당겨 재시도
                   physics: const AlwaysScrollableScrollPhysics(),
-                  children: [HomeIntro(openBoothCount: _openBoothCount)],
+                  children: [
+                    HomeIntro(openBoothCount: _openBoothCount),
+                    const HomeSearchBar(),
+                  ],
                 ),
               ),
             ),
