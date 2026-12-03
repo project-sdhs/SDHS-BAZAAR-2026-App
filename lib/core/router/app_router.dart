@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/cupertino.dart' show CupertinoPage;
 // [뒤로 이동 추가] iOS 가장자리 스와이프를 지원하는 기본 페이지입니다.
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -73,7 +74,11 @@ GoRouter createAppRouter({String? initialLocation}) {
 
       GoRoute(
         path: Routes.boothSearch,
-        builder: (context, state) => const BoothSearchPage(),
+        // 두 플랫폼에서 오른쪽부터 슬라이드하고 iOS 뒤로 스와이프도 유지합니다.
+        pageBuilder: (context, state) => CupertinoPage<void>(
+          key: state.pageKey,
+          child: const BoothSearchPage(),
+        ),
       ),
 
       // `/booths/search` 보다 뒤에 둬야 search 가 boothId 로 잡히지 않아요.
