@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../ui/pages/booth_detail/booth_detail_page.dart';
 import '../../ui/pages/booths/booth_search_page.dart';
 import '../../ui/pages/booths/booths_page.dart';
 import '../../ui/pages/dev/button_catalog_page.dart';
@@ -14,7 +15,12 @@ import '../../ui/pages/login/login_page.dart';
 import '../../ui/pages/map/map_page.dart';
 import '../../ui/pages/my/my_page.dart';
 import '../../ui/pages/onboarding/onboarding_page.dart';
+import '../../ui/pages/pay/booth_paused_page.dart';
 import '../../ui/pages/pay/pay_page.dart';
+import '../../ui/pages/pay/checkout_page.dart';
+import '../../ui/pages/credit/credit_page.dart';
+import '../../ui/pages/transactions/transactions_page.dart';
+import '../../data/models/qr_pay.dart';
 import '../../ui/pages/shell/main_shell.dart';
 import 'routes.dart';
 
@@ -42,10 +48,41 @@ GoRouter createAppRouter({String? initialLocation}) {
         pageBuilder: (context, state) =>
             MaterialPage<void>(key: state.pageKey, child: const LoginPage()),
       ),
+      GoRoute(
+        path: Routes.credit,
+        builder: (context, state) => const CreditPage(),
+      ),
+      GoRoute(
+        path: Routes.transactions,
+        builder: (context, state) => const TransactionsPage(),
+      ),
+      GoRoute(
+        path: Routes.checkout,
+        redirect: (context, state) =>
+            state.extra is QrPayInfo ? null : Routes.pay,
+        builder: (context, state) =>
+            CheckoutPage(info: state.extra! as QrPayInfo),
+      ),
+      GoRoute(
+        path: Routes.payPaused,
+        redirect: (context, state) =>
+            state.extra is BoothPauseNotice ? null : Routes.pay,
+        builder: (context, state) =>
+            BoothPausedPage(notice: state.extra! as BoothPauseNotice),
+      ),
 
       GoRoute(
         path: Routes.boothSearch,
         builder: (context, state) => const BoothSearchPage(),
+      ),
+
+      // `/booths/search` 보다 뒤에 둬야 search 가 boothId 로 잡히지 않아요.
+      GoRoute(
+        path: Routes.boothDetailPattern,
+        pageBuilder: (context, state) => MaterialPage<void>(
+          key: state.pageKey,
+          child: BoothDetailPage(boothId: state.pathParameters['boothId']!),
+        ),
       ),
 
       // 하단 탭 5개. 탭마다 화면 기록(스택)을 따로 기억합니다.

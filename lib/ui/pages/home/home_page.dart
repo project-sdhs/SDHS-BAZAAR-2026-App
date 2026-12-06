@@ -1,18 +1,65 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-// [리뷰 2·3] 홈은 탭 첫 화면이므로 이전 로그인 기록과 뒤로 버튼이 없음
-import '../../navigation/app_top_bar.dart';
+import '../../../data/repositories/booth_repository.dart';
+import 'home_intro.dart';
+import 'home_top_bar.dart';
 
-/// 홈 탭 (임시). 실제 화면은 이후 PR 에서 만듭니다.
-class HomePage extends StatelessWidget {
+/// 홈 탭. 아래로 당기면 열린 부스 개수를 다시 불러옴
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  late Future<int> _openBoothCount;
+
+  @override
+  void initState() {
+    super.initState();
+    // 앱에서 제공하는 저장소를 사용하므로 테스트 응답도 주입
+    _openBoothCount = context.read<BoothRepository>().openBoothCount();
+  }
+
+  Future<void> _refresh() async {
+    final request = context.read<BoothRepository>().openBoothCount();
+    setState(() {
+      _openBoothCount = request;
+    });
+    try {
+      await request;
+    } catch (_) {
+      // 오류 문구는 HomeIntro에서 표시하고 새로고침 표시는 종료
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return Scaffold(
       body: SafeArea(
-        // [뒤로 이동 수정] 기존 제목/설명을 공통 상단바로 표시
-        child: AppTopBar(title: '홈', description: '준비 중'),
+        child: Column(
+          children: [
+            // 상단바는 스크롤 영역 밖에 두어 항상 고정
+            HomeTopBar(
+              hasUnread: true,
+              onNotificationPressed: () {
+                // 알림 화면 연결은 별도 작업
+              },
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _refresh,
+                child: ListView(
+                  // 내용이 짧아도 아래로 당겨 재시도
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: [HomeIntro(openBoothCount: _openBoothCount)],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
