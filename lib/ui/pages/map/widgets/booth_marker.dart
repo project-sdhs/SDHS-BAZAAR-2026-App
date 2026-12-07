@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import 'map_marker_style.dart';
 
+/// 이름이 들어간 말풍선 마커. 꼬리 끝이 부스 위치입니다.
+///
+/// 크기는 `지도` 화면 기준입니다. 그림자는 없습니다 (검색 바 · 칩과 같음).
 class BoothMarker extends StatelessWidget {
   const BoothMarker({
     super.key,
@@ -19,12 +21,23 @@ class BoothMarker extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
 
-  static const double height = 32;
+  static const double radius = AppRadius.r10;
+
+  // 기본 마커
+  static const double height = 34;
   static const double horizontalPadding = 12;
-  static const double radius = AppRadius.r8;
-  static const double iconSize = 16;
-  static const double iconGap = AppSpacing.s4;
-  static const Size tailSize = Size(10, 6);
+  static const double fontSize = 14;
+  static const FontWeight fontWeight = FontWeight.w600;
+  static const Size tailSize = Size(10, 7);
+
+  // 선택 마커
+  static const double selectedHeight = 40;
+  static const double selectedHorizontalPadding = 14;
+  static const double selectedFontSize = 15;
+  static const FontWeight selectedFontWeight = FontWeight.w700;
+  static const double iconSize = 18;
+  static const double iconGap = AppSpacing.s8;
+  static const Size selectedTailSize = Size(12, 8);
 
   @override
   Widget build(BuildContext context) {
@@ -43,14 +56,15 @@ class BoothMarker extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              height: height,
-              padding: const EdgeInsets.symmetric(
-                horizontal: horizontalPadding,
+              height: selected ? selectedHeight : height,
+              padding: EdgeInsets.symmetric(
+                horizontal: selected
+                    ? selectedHorizontalPadding
+                    : horizontalPadding,
               ),
               decoration: BoxDecoration(
                 color: background,
                 borderRadius: BorderRadius.circular(radius),
-                boxShadow: MapMarkerStyle.shadow,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -60,14 +74,18 @@ class BoothMarker extends StatelessWidget {
                   Text(
                     name,
                     style: AppTypography.bodySmall.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontSize: selected ? selectedFontSize : fontSize,
+                      fontWeight: selected ? selectedFontWeight : fontWeight,
                       color: foreground,
                     ),
                   ),
                 ],
               ),
             ),
-            CustomPaint(size: tailSize, painter: _TailPainter(background)),
+            CustomPaint(
+              size: selected ? selectedTailSize : tailSize,
+              painter: _TailPainter(background),
+            ),
           ],
         ),
       ),

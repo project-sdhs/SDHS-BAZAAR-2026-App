@@ -1,7 +1,7 @@
 import 'package:bazaar_app/core/theme/app_colors.dart';
 import 'package:bazaar_app/core/theme/app_spacing.dart';
 import 'package:bazaar_app/core/theme/app_theme.dart';
-import 'package:bazaar_app/data/models/booth_category.dart';
+import 'package:bazaar_app/data/models/booth.dart';
 import 'package:bazaar_app/data/models/map_marker.dart';
 import 'package:bazaar_app/ui/pages/map/map_page.dart';
 import 'package:bazaar_app/ui/pages/map/widgets/booth_marker.dart';
@@ -10,22 +10,31 @@ import 'package:bazaar_app/ui/pages/map/widgets/map_search_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _markers = <MapMarker>[
-  BoothMapMarker(
-    id: 'a',
-    position: Offset(0.5, 0.5),
-    name: '2-3 타코야끼',
-    category: BoothCategory.dessert,
-    grade: 2,
-  ),
-  BoothMapMarker(
-    id: 'b',
-    position: Offset(0.25, 0.4),
-    name: '3-1 로제떡볶이',
-    category: BoothCategory.snack,
-    grade: 3,
-  ),
-  ClusterMapMarker(id: 'c', position: Offset(0.75, 0.75), count: 5),
+MapMarker _marker(
+  int id,
+  String name, {
+  required String category,
+  required int grade,
+  required double x,
+  required double y,
+}) => MapMarker(
+  boothId: id,
+  name: name,
+  category: category,
+  type: BoothType.normal,
+  status: BoothStatus.open,
+  grade: grade,
+  floorId: 12,
+  x: x,
+  y: y,
+);
+
+final _markers = [
+  _marker(23, '2-3 타코야끼', category: '간식', grade: 2, x: 0.5, y: 0.5),
+  _marker(31, '3-1 로제떡볶이', category: '분식', grade: 3, x: 0.25, y: 0.4),
+  // 화면에서 겹치는 두 곳 → 클러스터 하나
+  _marker(11, '1-1 솜사탕', category: '간식', grade: 1, x: 0.75, y: 0.75),
+  _marker(33, '3-3 츄러스', category: '간식', grade: 3, x: 0.76, y: 0.75),
 ];
 
 Future<void> _pumpMap(WidgetTester tester) async {
@@ -36,7 +45,7 @@ Future<void> _pumpMap(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
-      home: const MapPage(markers: _markers),
+      home: MapPage(markers: _markers, use3DMap: false),
     ),
   );
 }
@@ -83,7 +92,7 @@ void main() {
     expect(find.byIcon(Icons.cancel), findsNothing);
   });
 
-  testWidgets('검색어에 맞는 부스만 남고 클러스터는 숨긴다', (tester) async {
+  testWidgets('검색어에 맞는 부스만 남는다', (tester) async {
     await _pumpMap(tester);
 
     await _search(tester, '타코');
@@ -97,6 +106,16 @@ void main() {
       findsOneWidget,
     );
     expect(find.byType(ClusterMarker), findsNothing);
+  });
+
+  testWidgets('클러스터 안에 있던 부스도 검색하면 따로 보인다', (tester) async {
+    await _pumpMap(tester);
+
+    await _search(tester, '솜사탕');
+
+    expect(find.byType(ClusterMarker), findsNothing);
+    expect(find.byType(BoothMarker), findsOneWidget);
+    expect(find.text('1-1 솜사탕'), findsOneWidget);
   });
 
   testWidgets('맞는 부스가 없으면 마커가 하나도 없다', (tester) async {

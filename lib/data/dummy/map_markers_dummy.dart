@@ -1,30 +1,112 @@
-import 'dart:ui';
-
-import '../models/booth_category.dart';
 import '../models/map_marker.dart';
 
-const List<MapMarker> mapMarkersDummy = [
-  BoothMapMarker(
-    id: 'booth-3-1',
-    position: Offset(0.72, 0.30),
-    name: '3-1 로제떡볶이',
-    category: BoothCategory.snack,
-    grade: 3,
-  ),
-  BoothMapMarker(
-    id: 'booth-2-3',
-    position: Offset(0.42, 0.47),
-    name: '2-3 타코야끼',
-    category: BoothCategory.dessert,
-    grade: 2,
-  ),
-  BoothMapMarker(
-    id: 'booth-1-2',
-    position: Offset(0.28, 0.68),
-    name: '1-2 보드게임',
-    category: BoothCategory.activity,
-    grade: 1,
-  ),
-  ClusterMapMarker(id: 'cluster-a', position: Offset(0.72, 0.56), count: 5),
-  ClusterMapMarker(id: 'cluster-b', position: Offset(0.20, 0.32), count: 12),
+/// `GET /booths/map` 응답 예시 모양의 더미. 실제 위치는 서버(SRV-24) 연동 시 받습니다.
+///
+/// 모두 2층(`floorId: 12`)입니다. x · y 는 assets/maps/campus.json 2F 의 방 가운데,
+/// `spaceId` 는 같은 파일의 방 id 입니다 (`spaceId` 는 API 에 아직 없는 앱 쪽 임시 값).
+/// 교실 3 과 2층 복도에는 클러스터가 보이도록 부스를 여럿 둡니다.
+const Map<String, Object?> mapMarkersDummyJson = {
+  'items': [
+    {
+      'boothId': 31,
+      'name': '3-1 로제떡볶이',
+      'category': '분식',
+      'type': 'normal',
+      'status': 'open',
+      'grade': 3,
+      'floorId': 12,
+      'x': 0.596,
+      'y': 0.121,
+      'spaceId': 'plan-2f-class6',
+    },
+    {
+      'boothId': 23,
+      'name': '2-3 타코야끼',
+      'category': '간식',
+      'type': 'normal',
+      'status': 'open',
+      'grade': 2,
+      'floorId': 12,
+      'x': 0.478,
+      'y': 0.329,
+      'spaceId': 'plan-2f-class2',
+    },
+    {
+      'boothId': 12,
+      'name': '1-2 보드게임',
+      'category': '체험',
+      'type': 'normal',
+      'status': 'preparing',
+      'grade': 1,
+      'floorId': 12,
+      'x': 0.853,
+      'y': 0.121,
+      'spaceId': 'plan-2f-library1',
+    },
+    {
+      'boothId': 21,
+      'name': '2-1 와플',
+      'category': '간식',
+      'type': 'normal',
+      'status': 'open',
+      'grade': 2,
+      'floorId': 12,
+      'x': 0.612,
+      'y': 0.322,
+      'spaceId': 'plan-2f-class3',
+    },
+    {
+      'boothId': 22,
+      'name': '2-2 레모네이드',
+      'category': '음료',
+      'type': 'normal',
+      'status': 'open',
+      'grade': 2,
+      'floorId': 12,
+      'x': 0.624,
+      'y': 0.334,
+      'spaceId': 'plan-2f-class3',
+    },
+    {
+      'boothId': 32,
+      'name': '3-2 키링 공방',
+      'category': '굿즈',
+      'type': 'normal',
+      'status': 'closed',
+      'grade': 3,
+      'floorId': 12,
+      'x': 0.616,
+      'y': 0.341,
+      'spaceId': 'plan-2f-class3',
+    },
+    {
+      'boothId': 14,
+      'name': '1-4 페이스페인팅',
+      'category': '체험',
+      'type': 'normal',
+      'status': 'open',
+      'grade': 1,
+      'floorId': 12,
+      'x': 0.505,
+      'y': 0.592,
+      'spaceId': 'plan-2f-corridor-main',
+    },
+    {
+      'boothId': 41,
+      'name': '학생회 포토부스',
+      'category': '기타',
+      'type': 'special',
+      'status': 'open',
+      'grade': null,
+      'floorId': 12,
+      'x': 0.522,
+      'y': 0.602,
+      'spaceId': 'plan-2f-corridor-main',
+    },
+  ],
+};
+
+final List<MapMarker> mapMarkersDummy = [
+  for (final item in mapMarkersDummyJson['items']! as List)
+    MapMarker.fromJson(item as Map<String, Object?>),
 ];

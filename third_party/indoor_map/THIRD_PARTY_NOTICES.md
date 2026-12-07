@@ -1,0 +1,107 @@
+# Bundled Rust dependency licenses
+
+Noto Sans KR: see OFL.txt. Engine and Flutter adapter: see LICENSE.
+
+- allocator-api2 0.2.21: MIT OR Apache-2.0 — licenses/allocator-api2-0.2.21/
+- android_system_properties 0.1.6: MIT OR Apache-2.0 — licenses/android_system_properties-0.1.6/
+- arrayvec 0.7.8: MIT OR Apache-2.0 — licenses/arrayvec-0.7.8/
+- ash 0.38.0+1.3.281: MIT OR Apache-2.0 — licenses/ash-0.38.0+1.3.281/
+- autocfg 1.5.1: Apache-2.0 OR MIT — licenses/autocfg-1.5.1/
+- bit-set 0.8.0: Apache-2.0 OR MIT — licenses/bit-set-0.8.0/
+- bit-vec 0.8.0: Apache-2.0 OR MIT — licenses/bit-vec-0.8.0/
+- bitflags 1.3.2: MIT/Apache-2.0 — licenses/bitflags-1.3.2/
+- bitflags 2.13.2: MIT OR Apache-2.0 — licenses/bitflags-2.13.2/
+- block 0.1.6: MIT — licenses/block-0.1.6/
+- bytemuck_derive 1.12.1: Zlib OR Apache-2.0 OR MIT — licenses/bytemuck_derive-1.12.1/
+- bytemuck 1.25.2: Zlib OR Apache-2.0 OR MIT — licenses/bytemuck-1.25.2/
+- bytes 1.12.1: MIT — licenses/bytes-1.12.1/
+- cesu8 1.1.0: Apache-2.0/MIT — licenses/cesu8-1.1.0/
+- cfg_aliases 0.2.2: MIT — licenses/cfg_aliases-0.2.2/
+- cfg-if 1.0.5: MIT OR Apache-2.0 — licenses/cfg-if-1.0.5/
+- codespan-reporting 0.11.1: Apache-2.0 — licenses/codespan-reporting-0.11.1/
+- combine 4.6.8: MIT — licenses/combine-4.6.8/
+- core-foundation 0.9.4: MIT OR Apache-2.0 — licenses/core-foundation-0.9.4/
+- core-foundation-sys 0.8.7: MIT OR Apache-2.0 — licenses/core-foundation-sys-0.8.7/
+- core-graphics-types 0.1.3: MIT OR Apache-2.0 — licenses/core-graphics-types-0.1.3/
+- document-features 0.2.12: MIT OR Apache-2.0 — licenses/document-features-0.2.12/
+- earcutr 0.4.3: ISC — licenses/earcutr-0.4.3/
+- either 1.18.0: MIT OR Apache-2.0 — licenses/either-1.18.0/
+- equivalent 1.0.2: Apache-2.0 OR MIT — licenses/equivalent-1.0.2/
+- foldhash 0.1.5: Zlib — licenses/foldhash-0.1.5/
+- fontdue 0.9.3: MIT OR Apache-2.0 OR Zlib — licenses/fontdue-0.9.3/
+- foreign-types 0.5.0: MIT/Apache-2.0 — licenses/foreign-types-0.5.0/
+- foreign-types-macros 0.2.4: MIT/Apache-2.0 — licenses/foreign-types-macros-0.2.4/
+- foreign-types-shared 0.3.1: MIT/Apache-2.0 — licenses/foreign-types-shared-0.3.1/
+- glam 0.29.3: MIT OR Apache-2.0 — licenses/glam-0.29.3/
+- glow 0.16.0: MIT OR Apache-2.0 OR Zlib — licenses/glow-0.16.0/
+- gpu-alloc 0.6.2: MIT OR Apache-2.0 — licenses/gpu-alloc-0.6.2/
+- gpu-alloc-types 0.3.1: MIT OR Apache-2.0 — licenses/gpu-alloc-types-0.3.1/
+- gpu-descriptor 0.3.2: MIT OR Apache-2.0 — licenses/gpu-descriptor-0.3.2/
+- gpu-descriptor-types 0.2.0: MIT OR Apache-2.0 — licenses/gpu-descriptor-types-0.2.0/
+- hashbrown 0.15.5: MIT OR Apache-2.0 — licenses/hashbrown-0.15.5/
+- hashbrown 0.17.1: MIT OR Apache-2.0 — licenses/hashbrown-0.17.1/
+- heck 0.5.0: MIT OR Apache-2.0 — licenses/heck-0.5.0/
+- hexf-parse 0.2.1: CC0-1.0 — licenses/hexf-parse-0.2.1/
+- indexmap 2.14.2: Apache-2.0 OR MIT — licenses/indexmap-2.14.2/
+- itertools 0.11.0: MIT OR Apache-2.0 — licenses/itertools-0.11.0/
+- itoa 1.0.18: MIT OR Apache-2.0 — licenses/itoa-1.0.18/
+- jni 0.21.1: MIT/Apache-2.0 — licenses/jni-0.21.1/
+- jni-sys 0.3.1: MIT OR Apache-2.0 — licenses/jni-sys-0.3.1/
+- jni-sys 0.4.1: MIT OR Apache-2.0 — licenses/jni-sys-0.4.1/
+- jni-sys-macros 0.4.1: MIT OR Apache-2.0 — licenses/jni-sys-macros-0.4.1/
+- khronos-egl 6.0.0: MIT/Apache-2.0 — licenses/khronos-egl-6.0.0/
+- libc 0.2.189: MIT OR Apache-2.0 — licenses/libc-0.2.189/
+- libloading 0.8.9: ISC — licenses/libloading-0.8.9/
+- litrs 1.0.0: MIT OR Apache-2.0 — licenses/litrs-1.0.0/
+- lock_api 0.4.14: MIT OR Apache-2.0 — licenses/lock_api-0.4.14/
+- log 0.4.34: MIT OR Apache-2.0 — licenses/log-0.4.34/
+- malloc_buf 0.0.6: MIT — licenses/malloc_buf-0.0.6/
+- memchr 2.8.3: Unlicense OR MIT — licenses/memchr-2.8.3/
+- metal 0.31.0: MIT OR Apache-2.0 — licenses/metal-0.31.0/
+- naga 24.0.0: MIT OR Apache-2.0 — licenses/naga-24.0.0/
+- ndk-sys 0.5.0+25.2.9519653: MIT OR Apache-2.0 — licenses/ndk-sys-0.5.0+25.2.9519653/
+- ndk-sys 0.6.0+11769913: MIT OR Apache-2.0 — licenses/ndk-sys-0.6.0+11769913/
+- num-traits 0.2.19: MIT OR Apache-2.0 — licenses/num-traits-0.2.19/
+- objc 0.2.7: MIT — licenses/objc-0.2.7/
+- once_cell 1.21.4: MIT OR Apache-2.0 — licenses/once_cell-1.21.4/
+- ordered-float 4.6.0: MIT — licenses/ordered-float-4.6.0/
+- parking_lot_core 0.9.12: MIT OR Apache-2.0 — licenses/parking_lot_core-0.9.12/
+- parking_lot 0.12.5: MIT OR Apache-2.0 — licenses/parking_lot-0.12.5/
+- paste 1.0.15: MIT OR Apache-2.0 — licenses/paste-1.0.15/
+- pkg-config 0.3.34: MIT OR Apache-2.0 — licenses/pkg-config-0.3.34/
+- pollster 0.4.0: Apache-2.0/MIT — licenses/pollster-0.4.0/
+- proc-macro2 1.0.107: MIT OR Apache-2.0 — licenses/proc-macro2-1.0.107/
+- profiling 1.0.18: MIT OR Apache-2.0 — licenses/profiling-1.0.18/
+- quote 1.0.47: MIT OR Apache-2.0 — licenses/quote-1.0.47/
+- raw-window-handle 0.6.2: MIT OR Apache-2.0 OR Zlib — licenses/raw-window-handle-0.6.2/
+- renderdoc-sys 1.1.0: MIT OR Apache-2.0 — licenses/renderdoc-sys-1.1.0/
+- rustc-hash 1.1.0: Apache-2.0/MIT — licenses/rustc-hash-1.1.0/
+- rustversion 1.0.23: MIT OR Apache-2.0 — licenses/rustversion-1.0.23/
+- same-file 1.0.6: Unlicense/MIT — licenses/same-file-1.0.6/
+- scopeguard 1.2.0: MIT OR Apache-2.0 — licenses/scopeguard-1.2.0/
+- serde_core 1.0.229: MIT OR Apache-2.0 — licenses/serde_core-1.0.229/
+- serde_derive 1.0.229: MIT OR Apache-2.0 — licenses/serde_derive-1.0.229/
+- serde_json 1.0.151: MIT OR Apache-2.0 — licenses/serde_json-1.0.151/
+- serde 1.0.229: MIT OR Apache-2.0 — licenses/serde-1.0.229/
+- smallvec 1.16.1: MIT OR Apache-2.0 — licenses/smallvec-1.16.1/
+- spirv 0.3.0+sdk-1.3.268.0: Apache-2.0 — licenses/spirv-0.3.0+sdk-1.3.268.0/
+- static_assertions 1.1.0: MIT OR Apache-2.0 — licenses/static_assertions-1.1.0/
+- strum_macros 0.26.4: MIT — licenses/strum_macros-0.26.4/
+- strum 0.26.3: MIT — licenses/strum-0.26.3/
+- syn 2.0.119: MIT OR Apache-2.0 — licenses/syn-2.0.119/
+- syn 3.0.6: MIT OR Apache-2.0 — licenses/syn-3.0.6/
+- termcolor 1.4.1: Unlicense OR MIT — licenses/termcolor-1.4.1/
+- thiserror 1.0.69: MIT OR Apache-2.0 — licenses/thiserror-1.0.69/
+- thiserror 2.0.20: MIT OR Apache-2.0 — licenses/thiserror-2.0.20/
+- thiserror-impl 1.0.69: MIT OR Apache-2.0 — licenses/thiserror-impl-1.0.69/
+- thiserror-impl 2.0.20: MIT OR Apache-2.0 — licenses/thiserror-impl-2.0.20/
+- ttf-parser 0.21.1: MIT OR Apache-2.0 — licenses/ttf-parser-0.21.1/
+- unicode-ident 1.0.26: (MIT OR Apache-2.0) AND Unicode-3.0 — licenses/unicode-ident-1.0.26/
+- unicode-width 0.1.14: MIT OR Apache-2.0 — licenses/unicode-width-0.1.14/
+- unicode-xid 0.2.6: MIT OR Apache-2.0 — licenses/unicode-xid-0.2.6/
+- walkdir 2.5.0: Unlicense/MIT — licenses/walkdir-2.5.0/
+- wgpu 24.0.5: MIT OR Apache-2.0 — licenses/wgpu-24.0.5/
+- wgpu-core 24.0.5: MIT OR Apache-2.0 — licenses/wgpu-core-24.0.5/
+- wgpu-hal 24.0.4: MIT OR Apache-2.0 — licenses/wgpu-hal-24.0.4/
+- wgpu-types 24.0.0: MIT OR Apache-2.0 — licenses/wgpu-types-24.0.0/
+- zmij 1.0.23: MIT — licenses/zmij-1.0.23/

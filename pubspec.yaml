@@ -20,6 +20,9 @@ dependencies:
   provider: ^6.1.5+1
   # 서버 통신 (lib/data/api)
   http: ^1.6.0
+  # 3D 실내 지도 (Rust 엔진). 릴리즈 ZIP 을 third_party/ 에 풀어 둡니다.
+  indoor_map:
+    path: third_party/indoor_map
   # [리뷰 4] 공유 버튼은 콜백만 받습니다. 실제 공유 패키지는 부스 상세 구현 시 추가합니다.
   # QR 스캔 (lib/ui/pages/pay)
   mobile_scanner: ^7.5.0
@@ -33,9 +36,14 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # indoor_map 의 iOS 바이너리는 CocoaPods 로만 연결됩니다.
+  config:
+    enable-swift-package-manager: false
   assets:
     - assets/images/credit_coin.png
     - assets/images/school_logo.png
+    # 3D 지도 데이터 (digitech-map-3d data/svg-repartition.json 사본)
+    - assets/maps/campus.json
 
   # 폰트: Pretendard (SIL OFL 1.1, assets/fonts/OFL.txt)
   fonts:

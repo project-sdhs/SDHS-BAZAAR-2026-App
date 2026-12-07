@@ -4,57 +4,104 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../data/dummy/map_markers_dummy.dart';
 import '../../../data/models/map_marker.dart';
+import '../../components/feedback/app_notice.dart';
+import 'widgets/campus_3d_map_layer.dart';
 import 'widgets/campus_map_layer.dart';
+import 'widgets/map_cluster_sheet.dart';
 import 'widgets/map_grade_chips.dart';
 import 'widgets/map_search_bar.dart';
 
 class MapPage extends StatefulWidget {
   const MapPage({
     super.key,
-    this.markers = mapMarkersDummy,
-    this.initialSelectedBoothId = 'booth-2-3',
+    this.markers,
+    this.initialSelectedBoothId,
+    this.use3DMap,
+    this.mapAsset = Campus3DMapLayer.defaultMapAsset,
   });
 
-  final List<MapMarker> markers;
-  final String? initialSelectedBoothId;
+  /// null 이면 더미 마커를 씁니다 (서버 SRV-24 연동 전).
+  final List<MapMarker>? markers;
+
+  /// 처음 선택할 부스. 지도 탭을 그냥 열 때는 null 이라 선택된 부스가 없습니다.
+  final int? initialSelectedBoothId;
+
+  /// null 이면 플랫폼이 지원할 때만 3D 지도를 씁니다. 위젯 테스트에서는 false 로 둡니다.
+  final bool? use3DMap;
+
+  /// 3D 지도 데이터 파일.
+  final String mapAsset;
 
   static const double searchBarTop = AppSpacing.s8;
   static const double chipsTop = AppSpacing.s8;
+
+  static const String fallbackMessage = '3D 지도를 불러오지 못해 부스 위치만 간단히 보여 드려요';
 
   @override
   State<MapPage> createState() => _MapPageState();
 }
 
 class _MapPageState extends State<MapPage> {
-  late String? _selectedBoothId = widget.initialSelectedBoothId;
+  late int? _selectedBoothId = widget.initialSelectedBoothId;
   String _query = '';
   int? _grade;
 
+  /// 3D 지도가 실패하면 true. 이후로는 2D 레이어와 안내 문구를 보여 줍니다.
+  bool _map3DFailed = false;
+
+  List<MapMarker> get _markers => widget.markers ?? mapMarkersDummy;
+
+  /// 검색어 · 학년으로 거른 부스. 클러스터는 이 목록으로 레이어가 다시 계산합니다.
   List<MapMarker> get _visibleMarkers {
     final query = _query.trim();
-    if (query.isEmpty && _grade == null) return widget.markers;
+    if (query.isEmpty && _grade == null) return _markers;
     return [
-      for (final marker in widget.markers)
-        if (marker is BoothMapMarker &&
-            marker.name.contains(query) &&
+      for (final marker in _markers)
+        if (marker.name.contains(query) &&
             (_grade == null || marker.grade == _grade))
           marker,
     ];
   }
 
+  void _selectBooth(MapMarker booth) =>
+      setState(() => _selectedBoothId = booth.boothId);
+
+  Future<void> _showClusterBooths(List<MapMarker> booths) async {
+    final booth = await MapClusterSheet.show(context, booths);
+    if (booth != null && mounted) _selectBooth(booth);
+  }
+
+  void _on3DFailed(String _) {
+    if (mounted) setState(() => _map3DFailed = true);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final use3DMap =
+        (widget.use3DMap ?? Campus3DMapLayer.isSupported) && !_map3DFailed;
+    final markers = _visibleMarkers;
     return Scaffold(
       backgroundColor: AppColors.surface,
       resizeToAvoidBottomInset: false,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          CampusMapLayer(
-            markers: _visibleMarkers,
-            selectedBoothId: _selectedBoothId,
-            onBoothTap: (booth) => setState(() => _selectedBoothId = booth.id),
-          ),
+          if (use3DMap)
+            Campus3DMapLayer(
+              markers: markers,
+              selectedBoothId: _selectedBoothId,
+              onBoothTap: _selectBooth,
+              onClusterTap: _showClusterBooths,
+              onFailed: _on3DFailed,
+              mapAsset: widget.mapAsset,
+            )
+          else
+            CampusMapLayer(
+              markers: markers,
+              selectedBoothId: _selectedBoothId,
+              onBoothTap: _selectBooth,
+              onClusterTap: _showClusterBooths,
+            ),
           Positioned(
             top: 0,
             left: 0,
@@ -80,6 +127,12 @@ class _MapPageState extends State<MapPage> {
                       selectedGrade: _grade,
                       onChanged: (grade) => setState(() => _grade = grade),
                     ),
+                    if (_map3DFailed)
+                      const AppNotice(
+                        MapPage.fallbackMessage,
+                        icon: Icons.info_outline,
+                        tone: AppNoticeTone.neutral,
+                      ),
                   ],
                 ),
               ),
