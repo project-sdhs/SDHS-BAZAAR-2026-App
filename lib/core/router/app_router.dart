@@ -36,7 +36,6 @@ GoRouter createAppRouter({String? initialLocation}) {
     routes: [
       GoRoute(
         path: Routes.onboarding,
-        // [뒤로 이동 수정] 플랫폼 기본 페이지 전환을 명시
         pageBuilder: (context, state) => MaterialPage<void>(
           key: state.pageKey,
           child: const OnboardingPage(),
@@ -73,7 +72,10 @@ GoRouter createAppRouter({String? initialLocation}) {
 
       GoRoute(
         path: Routes.boothSearch,
-        builder: (context, state) => const BoothSearchPage(),
+        pageBuilder: (context, state) => MaterialPage<void>(
+          key: state.pageKey,
+          child: const BoothSearchPage(),
+        ),
       ),
 
       // `/booths/search` 보다 뒤에 둬야 search 가 boothId 로 잡히지 않아요.
