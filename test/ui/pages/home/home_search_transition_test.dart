@@ -26,7 +26,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(HomeSearchBar),
-          matching: find.text('반·부스·메뉴 검색'),
+          matching: find.text('반 · 부스 · 메뉴 검색'),
         ),
       );
       await tester.pump();
