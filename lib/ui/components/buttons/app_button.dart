@@ -48,6 +48,9 @@ enum AppButtonVariant {
   /// 회색 보조 버튼. 예: 취소, 지도에서 보기
   light(background: AppColors.surface, foreground: AppColors.body),
 
+  /// 흰 배경과 진한 글자. 회색 카드 안의 보조 행동에 사용합니다.
+  white(background: AppColors.canvas, foreground: AppColors.foreground),
+
   /// 검정 버튼
   dark(background: AppColors.foreground, foreground: AppColors.onPrimary),
 

@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+import 'package:bazaar_app/core/theme/app_colors.dart';
 import 'package:bazaar_app/ui/components/buttons/buttons.dart';
 import 'package:bazaar_app/ui/pages/credit/credit_page.dart';
 
@@ -19,6 +21,26 @@ void main() {
     tester,
   ) async {
     final store = await pumpPaymentApp(tester, initialLocation: Routes.my);
+    final qr = tester.widget<AppButton>(
+      find.byWidgetPredicate(
+        (widget) => widget is AppButton && widget.label == 'QR 결제',
+      ),
+    );
+    expect(qr.variant.background, AppColors.canvas);
+    expect(qr.variant.foreground, AppColors.foreground);
+    final title = tester.widget<Text>(find.text('보유 크레딧'));
+    expect(title.style!.fontSize, 15);
+    expect(title.style!.fontWeight, FontWeight.w500);
+    expect(title.style!.color, AppColors.body);
+    final card = tester.widget<Container>(
+      find
+          .descendant(
+            of: find.byType(MyWallet),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect(card.padding, const EdgeInsets.all(20));
     final amounts = tester
         .widgetList<AppCreditAmount>(
           find.descendant(
