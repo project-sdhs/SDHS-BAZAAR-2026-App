@@ -6,6 +6,7 @@
 ## 준비
 
 - Flutter **3.47.1** (stable) / Dart 3.13.1 — `flutter --version` 으로 확인
+- Git LFS: 3D 지도 엔진 바이너리(`third_party/indoor_map` 의 `.so` · iOS 프레임워크)는 Git LFS 로 받습니다. 클론 전에 한 번 `git lfs install` (macOS 는 `brew install git-lfs`, Windows 는 Git for Windows 에 들어 있음). LFS 없이 받았다면 `git lfs pull`
 - 패키지 설치: `flutter pub get`
 
 ## 실행
