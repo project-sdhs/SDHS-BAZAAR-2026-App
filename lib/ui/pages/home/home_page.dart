@@ -7,29 +7,6 @@ import 'home_top_bar.dart';
 import 'home_search_bar.dart';
 import 'home_busy_booths_section.dart';
 
-// TODO: 서버 연동 전 화면 확인용 예시입니다. 실제 부스 순위·결제 통계가 아닙니다.
-// 연동 시 서버 응답을 HomeBusyBoothItem 목록으로 변환해 전달합니다.
-const _previewBusyBooths = [
-  HomeBusyBoothItem(
-    rank: 1,
-    name: '3-1 로제떡볶이',
-    category: '분식',
-    locationLabel: '본관 1층 로비',
-    minPrice: 1500,
-    paymentCount: 128,
-    fallbackColor: Color(0xFFC25B3F),
-  ),
-  HomeBusyBoothItem(
-    rank: 2,
-    name: '2-3 타코야끼',
-    category: '간식',
-    locationLabel: '신관 2층 복도',
-    minPrice: 200,
-    paymentCount: 97,
-    fallbackColor: Color(0xFFD99A2B),
-  ),
-];
-
 /// 홈 탭. 아래로 당기면 열린 부스 개수를 다시 불러옴
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -82,7 +59,8 @@ class _HomePageState extends State<HomePage> {
                   children: [
                     HomeIntro(openBoothCount: _openBoothCount),
                     const HomeSearchBar(),
-                    const HomeBusyBoothsSection(booths: _previewBusyBooths),
+                    // TODO: 서버 연동 시 실제 목록과 응답의 기준 시각을 함께 전달합니다.
+                    const HomeBusyBoothsSection(booths: []),
                   ],
                 ),
               ),

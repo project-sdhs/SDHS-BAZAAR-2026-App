@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -33,7 +31,7 @@ class HomeBusyBoothItem {
 }
 
 /// 홈의 인기 부스 카드 목록
-class HomeBusyBoothsSection extends StatefulWidget {
+class HomeBusyBoothsSection extends StatelessWidget {
   const HomeBusyBoothsSection({
     super.key,
     required this.booths,
@@ -42,64 +40,13 @@ class HomeBusyBoothsSection extends StatefulWidget {
 
   final List<HomeBusyBoothItem> booths;
 
-  // 현재 서울 시각을 표시
+  /// 통계 응답의 기준 시각입니다. 없으면 시각 문구를 표시하지 않습니다.
+  /// 기기의 현재 시각으로 대체하거나 시간 경과만으로 갱신하지 않습니다.
   final DateTime? referenceTime;
 
   @override
-  State<HomeBusyBoothsSection> createState() => _HomeBusyBoothsSectionState();
-}
-
-class _HomeBusyBoothsSectionState extends State<HomeBusyBoothsSection>
-    with WidgetsBindingObserver {
-  Timer? _minuteTimer;
-  DateTime _now = DateTime.now();
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _updateClock();
-  }
-
-  @override
-  void didUpdateWidget(covariant HomeBusyBoothsSection oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.referenceTime != widget.referenceTime) _updateClock();
-  }
-
-  void _updateClock() {
-    _minuteTimer?.cancel();
-    _now = DateTime.now();
-    if (widget.referenceTime != null) return;
-    // 다음 분이 시작될 때만 화면을 갱신
-    final nextMinute = DateTime(
-      _now.year,
-      _now.month,
-      _now.day,
-      _now.hour,
-      _now.minute + 1,
-    );
-    _minuteTimer = Timer(nextMinute.difference(_now), () {
-      if (!mounted) return;
-      setState(_updateClock);
-    });
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) setState(_updateClock);
-  }
-
-  @override
-  void dispose() {
-    _minuteTimer?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final booths = [...widget.booths]..sort((a, b) => a.rank.compareTo(b.rank));
+    final booths = [...this.booths]..sort((a, b) => a.rank.compareTo(b.rank));
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,16 +69,18 @@ class _HomeBusyBoothsSectionState extends State<HomeBusyBoothsSection>
                   ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.s8),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 3),
-                child: Text(
-                  '${seoulHourMinute(widget.referenceTime ?? _now)} 기준',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.muted,
+              if (referenceTime case final time?) ...[
+                const SizedBox(width: AppSpacing.s8),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: Text(
+                    '${seoulHourMinute(time)} 기준',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.muted,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

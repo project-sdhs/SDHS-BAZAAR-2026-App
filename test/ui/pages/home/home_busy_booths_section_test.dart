@@ -1,4 +1,10 @@
 import 'package:bazaar_app/ui/components/booth_view/booth_views.dart';
+import 'package:bazaar_app/data/repositories/booth_repository.dart';
+import 'package:bazaar_app/ui/pages/home/home_page.dart';
+import 'package:provider/provider.dart';
+
+import '../../../support/fake_booth_repository.dart';
+
 import 'package:bazaar_app/ui/pages/home/home_busy_booths_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -96,15 +102,66 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('현재 시각 모드를 열고 닫아도 타이머가 정리된다', (tester) async {
+  testWidgets('데이터 기준 시각은 시간 경과로 바뀌지 않고 새 응답으로만 갱신된다', (tester) async {
+    await tester.pumpWidget(page());
+    await tester.pump(const Duration(minutes: 3));
+    expect(find.text('12:37 기준'), findsOneWidget);
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: HomeBusyBoothsSection(booths: booths)),
+      MaterialApp(
+        home: Scaffold(
+          body: HomeBusyBoothsSection(
+            booths: booths,
+            referenceTime: DateTime.utc(2026, 12, 7, 4, 5),
+          ),
+        ),
       ),
     );
-    expect(find.textContaining(' 기준'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox.shrink());
+    expect(find.text('13:05 기준'), findsOneWidget);
+    expect(find.text('12:37 기준'), findsNothing);
+  });
+
+  testWidgets('데이터 기준 시각이 없으면 현재 시각을 만들어 표시하지 않는다', (tester) async {
+    for (final items in [booths, const <HomeBusyBoothItem>[]]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: HomeBusyBoothsSection(booths: items)),
+        ),
+      );
+      await tester.pump(const Duration(minutes: 2));
+      expect(find.textContaining(' 기준'), findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('실제 홈은 새로고침과 시간 경과 후에도 예시 주문 수와 시각을 표시하지 않는다', (tester) async {
+    var requests = 0;
+    final repository = FakeBoothRepository(
+      openCount: () async {
+        requests++;
+        return 0;
+      },
+    );
+    addTearDown(repository.close);
+    await tester.pumpWidget(
+      Provider<BoothRepository>.value(
+        value: repository,
+        child: const MaterialApp(home: HomePage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    void expectEmptyStatistics() {
+      expect(find.byType(BoothView), findsNothing);
+      expect(find.text('아직 표시할 부스가 없어요'), findsOneWidget);
+      expect(find.text('주문 128'), findsNothing);
+      expect(find.text('주문 97'), findsNothing);
+      expect(find.textContaining(' 기준'), findsNothing);
+    }
+
+    expectEmptyStatistics();
+    await tester.drag(find.byType(ListView), const Offset(0, 350));
+    await tester.pumpAndSettle();
     await tester.pump(const Duration(minutes: 2));
-    expect(tester.takeException(), isNull);
+    expectEmptyStatistics();
+    expect(requests, 2);
   });
 }
