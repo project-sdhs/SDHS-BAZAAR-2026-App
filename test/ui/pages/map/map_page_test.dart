@@ -1,6 +1,7 @@
 import 'package:bazaar_app/core/theme/app_colors.dart';
 import 'package:bazaar_app/core/theme/app_theme.dart';
 import 'package:bazaar_app/data/models/booth.dart';
+import 'package:bazaar_app/data/models/map_floor.dart';
 import 'package:bazaar_app/data/models/map_marker.dart';
 import 'package:bazaar_app/ui/components/feedback/app_notice.dart';
 import 'package:bazaar_app/ui/pages/map/map_page.dart';
@@ -9,6 +10,7 @@ import 'package:bazaar_app/ui/pages/map/widgets/booth_marker.dart';
 import 'package:bazaar_app/ui/pages/map/widgets/campus_map_layer.dart';
 import 'package:bazaar_app/ui/pages/map/widgets/cluster_marker.dart';
 import 'package:bazaar_app/ui/pages/map/widgets/map_cluster_sheet.dart';
+import 'package:bazaar_app/ui/pages/map/widgets/map_floor_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,6 +23,7 @@ MapMarker _marker(
   int? grade = 2,
   double x = 0.5,
   double y = 0.5,
+  int floorId = 12,
 }) => MapMarker(
   boothId: id,
   name: name,
@@ -28,7 +31,7 @@ MapMarker _marker(
   type: grade == null ? BoothType.special : BoothType.normal,
   status: BoothStatus.open,
   grade: grade,
-  floorId: 12,
+  floorId: floorId,
   x: x,
   y: y,
 );
@@ -247,5 +250,108 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('2-3 타코야끼'), findsOneWidget);
+  });
+
+  group('층 선택', () {
+    final floorMarkers = [
+      ..._markers,
+      _marker(101, '1-1 솜사탕', grade: 1, floorId: MapFloor.floor1.floorId),
+      _marker(301, '3-3 방탈출', grade: 3, floorId: MapFloor.floor3.floorId),
+      _marker(
+        901,
+        '체육부 승부차기',
+        grade: null,
+        floorId: MapFloor.playground.floorId,
+      ),
+    ];
+
+    Future<void> tapFloor(WidgetTester tester, MapFloor floor) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MapFloorSelector),
+          matching: find.text(floor.label),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('3F · 2F · 1F · 운동장 순서로 보이고 처음에는 2F 가 선택돼 있다', (tester) async {
+      await _pumpMap(tester, markers: floorMarkers);
+
+      final selector = tester.widget<MapFloorSelector>(
+        find.byType(MapFloorSelector),
+      );
+      expect(selector.selected, MapFloor.floor2);
+      final tops = [
+        for (final floor in MapFloor.values)
+          tester
+              .getTopLeft(
+                find.descendant(
+                  of: find.byType(MapFloorSelector),
+                  matching: find.text(floor.label),
+                ),
+              )
+              .dy,
+      ];
+      expect(tops, orderedEquals([...tops]..sort()));
+      expect(find.text('2-3 타코야끼'), findsOneWidget);
+      expect(find.text('1-1 솜사탕'), findsNothing);
+      expect(find.text('3-3 방탈출'), findsNothing);
+    });
+
+    testWidgets('층 선택은 오른쪽 · 학년 칩 아래에 있다', (tester) async {
+      await _pumpMap(tester, markers: floorMarkers);
+
+      final selector = tester.getRect(find.byType(MapFloorSelector));
+      expect(selector.right, _viewport.width - 16);
+      expect(selector.width, MapFloorSelector.width);
+      expect(
+        selector.top,
+        greaterThan(tester.getBottomLeft(find.text('전체')).dy),
+      );
+    });
+
+    testWidgets('층을 고르면 그 층 부스만 보인다', (tester) async {
+      await _pumpMap(tester, markers: floorMarkers);
+
+      await tapFloor(tester, MapFloor.floor1);
+      expect(find.text('1-1 솜사탕'), findsOneWidget);
+      expect(find.text('2-3 타코야끼'), findsNothing);
+      expect(
+        tester.widget<MapFloorSelector>(find.byType(MapFloorSelector)).selected,
+        MapFloor.floor1,
+      );
+
+      await tapFloor(tester, MapFloor.floor3);
+      expect(find.text('3-3 방탈출'), findsOneWidget);
+      expect(find.text('1-1 솜사탕'), findsNothing);
+
+      await tapFloor(tester, MapFloor.playground);
+      expect(find.text('체육부 승부차기'), findsOneWidget);
+      expect(find.text('3-3 방탈출'), findsNothing);
+    });
+
+    testWidgets('층과 학년 · 검색을 함께 거른다', (tester) async {
+      await _pumpMap(tester, markers: floorMarkers);
+
+      await tester.tap(find.text('3학년'));
+      await tester.pumpAndSettle();
+      expect(find.text('3-1 로제떡볶이'), findsOneWidget);
+      expect(find.text('3-3 방탈출'), findsNothing);
+
+      await tapFloor(tester, MapFloor.floor3);
+      expect(find.text('3-3 방탈출'), findsOneWidget);
+      expect(find.text('3-1 로제떡볶이'), findsNothing);
+    });
+
+    testWidgets('처음 선택할 부스가 다른 층이면 그 층으로 연다', (tester) async {
+      await _pumpMap(tester, markers: floorMarkers, selected: 101);
+
+      expect(
+        tester.widget<MapFloorSelector>(find.byType(MapFloorSelector)).selected,
+        MapFloor.floor1,
+      );
+      expect(_booth(tester, '1-1 솜사탕').selected, isTrue);
+    });
   });
 }
