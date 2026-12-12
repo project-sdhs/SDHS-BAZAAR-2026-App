@@ -205,7 +205,12 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.text('2-2 레모네이드'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(MapClusterSheet),
+        matching: find.text('2-2 레모네이드'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(MapClusterSheet), findsNothing);
@@ -222,7 +227,13 @@ void main() {
 
     expect(find.byType(ClusterMarker), findsNothing);
     expect(find.byType(BoothMarker), findsOneWidget);
-    expect(find.text('2-1 와플'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BoothMarker),
+        matching: find.text('2-1 와플'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('3D 지도를 못 읽으면 2D 레이어와 안내 문구로 바꾼다', (tester) async {

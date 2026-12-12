@@ -16,6 +16,7 @@ class MapMarker {
     required this.y,
     this.grade,
     this.spaceId,
+    this.walkMinutes,
   }) : assert(grade == null || (grade >= 1 && grade <= 3));
 
   factory MapMarker.fromJson(Map<String, Object?> json) => MapMarker(
@@ -29,6 +30,7 @@ class MapMarker {
     x: (json['x']! as num).toDouble(),
     y: (json['y']! as num).toDouble(),
     spaceId: json['spaceId'] as String?,
+    walkMinutes: json['walkMinutes'] as int?,
   );
 
   final int boothId;
@@ -52,4 +54,9 @@ class MapMarker {
   ///
   /// 아직 API 에 없는 값이라 더미에서만 채웁니다. null 이면 3D 지도에 그리지 않습니다.
   final String? spaceId;
+
+  /// 지금 자리에서 걸어가는 데 걸리는 시간 (분). 바텀시트의 `거리순` 정렬 · `도보 N분` 에 씁니다.
+  ///
+  /// `spaceId` 처럼 아직 API 에 없는 값이라 더미에서만 채웁니다. null 이면 맨 뒤로 보내고 글자를 숨깁니다.
+  final int? walkMinutes;
 }

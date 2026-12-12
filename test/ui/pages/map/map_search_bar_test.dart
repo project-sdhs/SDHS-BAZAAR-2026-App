@@ -115,7 +115,13 @@ void main() {
 
     expect(find.byType(ClusterMarker), findsNothing);
     expect(find.byType(BoothMarker), findsOneWidget);
-    expect(find.text('1-1 솜사탕'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BoothMarker),
+        matching: find.text('1-1 솜사탕'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('맞는 부스가 없으면 마커가 하나도 없다', (tester) async {
