@@ -43,8 +43,11 @@ class BoothView extends StatelessWidget {
     this.rank,
     this.onTap,
     this.fallbackColor = AppColors.body,
+    this.infoPanelMinHeight = 0,
+    this.showPriceCoin = true,
   }) : assert(rank == null || rank > 0),
-       assert(minPrice == null || minPrice >= 0);
+       assert(minPrice == null || minPrice >= 0),
+       assert(infoPanelMinHeight >= 0);
 
   /// 부스 이름. 한 줄을 넘으면 `…` 로 줄입니다.
   final String name;
@@ -73,6 +76,12 @@ class BoothView extends StatelessWidget {
   final VoidCallback? onTap;
   final Color fallbackColor;
 
+  /// 화면별 정보 띠 최소 높이. 기본값은 기존 내용 높이를 유지합니다.
+  final double infoPanelMinHeight;
+
+  /// 가격 옆 캐시 아이콘 표시 여부입니다.
+  final bool showPriceCoin;
+
   static const double radius = 16;
 
   @override
@@ -94,12 +103,16 @@ class BoothView extends StatelessWidget {
               left: 0,
               right: 0,
               bottom: 0,
-              child: _InfoPanel(
-                name: name,
-                category: category,
-                locationLabel: locationLabel,
-                minPrice: minPrice,
-                trailingLabel: trailingLabel,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: infoPanelMinHeight),
+                child: _InfoPanel(
+                  name: name,
+                  category: category,
+                  locationLabel: locationLabel,
+                  minPrice: minPrice,
+                  trailingLabel: trailingLabel,
+                  showPriceCoin: showPriceCoin,
+                ),
               ),
             ),
           ],
@@ -197,6 +210,7 @@ class _InfoPanel extends StatelessWidget {
     required this.locationLabel,
     required this.minPrice,
     required this.trailingLabel,
+    required this.showPriceCoin,
   });
 
   final String name;
@@ -204,6 +218,7 @@ class _InfoPanel extends StatelessWidget {
   final String? locationLabel;
   final int? minPrice;
   final String? trailingLabel;
+  final bool showPriceCoin;
 
   @override
   Widget build(BuildContext context) {
@@ -259,6 +274,7 @@ class _InfoPanel extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                               color: AppColors.onPrimary,
                               suffix: '~',
+                              showCoin: showPriceCoin,
                             ),
                           ),
                         ),

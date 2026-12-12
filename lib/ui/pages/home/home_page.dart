@@ -5,6 +5,7 @@ import '../../../data/repositories/booth_repository.dart';
 import 'home_intro.dart';
 import 'home_top_bar.dart';
 import 'home_search_bar.dart';
+import 'home_busy_booths_section.dart';
 
 /// 홈 탭. 아래로 당기면 열린 부스 개수를 다시 불러옴
 class HomePage extends StatefulWidget {
@@ -58,6 +59,8 @@ class _HomePageState extends State<HomePage> {
                   children: [
                     HomeIntro(openBoothCount: _openBoothCount),
                     const HomeSearchBar(),
+                    // TODO: 서버 연동 시 실제 목록과 응답의 기준 시각을 함께 전달합니다.
+                    const HomeBusyBoothsSection(booths: []),
                   ],
                 ),
               ),
