@@ -102,6 +102,16 @@ class PayMenu {
 
   /// 서버 기준 상대 경로 (예: `/files/menus/301-4c1d.webp`)
   final String? imageUrl;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'description': description,
+    'price': price,
+    'onSale': onSale,
+    'sortOrder': sortOrder,
+    'imageUrl': imageUrl,
+  };
 }
 
 /// QR 로 읽은 결제 화면 정보 (`GET /pay/qr/{code}`). 200 이면 주문을 받는 중입니다.
