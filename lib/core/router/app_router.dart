@@ -13,6 +13,7 @@ import '../../ui/pages/dev/input_feedback_catalog_page.dart';
 import '../../ui/pages/home/home_page.dart';
 import '../../ui/pages/login/login_page.dart';
 import '../../ui/pages/map/map_page.dart';
+import '../../ui/pages/my/class/class_members_page.dart';
 import '../../ui/pages/my/my_page.dart';
 import '../../ui/pages/onboarding/onboarding_page.dart';
 import '../../ui/pages/pay/booth_paused_page.dart';
@@ -46,6 +47,11 @@ GoRouter createAppRouter({String? initialLocation}) {
         // [뒤로 이동 수정] iOS에서 가장자리 스와이프를 지원
         pageBuilder: (context, state) =>
             MaterialPage<void>(key: state.pageKey, child: const LoginPage()),
+      ),
+      GoRoute(
+        path: Routes.myClass,
+        // TODO(auth): 로그인을 붙이면 `/users/me` 의 `class.id` 를 넘깁니다.
+        builder: (context, state) => const ClassMembersPage(classId: 8),
       ),
       GoRoute(
         path: Routes.credit,
