@@ -53,7 +53,7 @@ class ClassSummaryHeader extends StatelessWidget {
   }
 }
 
-/// 회색 면 · 모서리 14 · 안쪽 16. 이름(14) 아래 숫자(24 Bold).
+/// 회색 면 · 모서리 14 · 안쪽 16. 이름(14) 아래 6 띄우고 숫자(24 Bold, 줄 높이 30).
 class _StatCard extends StatelessWidget {
   const _StatCard({
     required this.label,
@@ -79,7 +79,8 @@ class _StatCard extends StatelessWidget {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: AppSpacing.s4,
+            // 디자인: 이름과 숫자 사이 6
+            spacing: AppSpacing.s6,
             children: [
               Text(
                 label,
@@ -91,7 +92,11 @@ class _StatCard extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   '$value',
-                  style: AppTypography.h3.copyWith(color: color, height: 1.2),
+                  // 디자인: 24 Bold, 줄 높이 30
+                  style: AppTypography.h3.copyWith(
+                    color: color,
+                    height: 30 / 24,
+                  ),
                 ),
               ),
             ],
