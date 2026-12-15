@@ -93,6 +93,33 @@ class ClassRoster {
     );
   }
 
+  /// 한 사람이 바뀐 새 명단. 요약 숫자도 바뀐 만큼 고칩니다.
+  ClassRoster replacing(ClassMember updated) {
+    var verified = summary.verified;
+    var cashiers = summary.cashiers;
+    final next = [
+      for (final member in members)
+        if (member.userId == updated.userId) updated else member,
+    ];
+    for (final member in members) {
+      if (member.userId != updated.userId) continue;
+      verified += (updated.verified ? 1 : 0) - (member.verified ? 1 : 0);
+      cashiers +=
+          (updated.role == ClassRole.cashier ? 1 : 0) -
+          (member.role == ClassRole.cashier ? 1 : 0);
+    }
+    return ClassRoster(
+      classId: classId,
+      className: className,
+      summary: ClassSummary(
+        total: summary.total,
+        verified: verified,
+        cashiers: cashiers,
+      ),
+      members: next,
+    );
+  }
+
   final int classId;
 
   /// 예: `2학년 3반`

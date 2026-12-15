@@ -50,8 +50,9 @@ GoRouter createAppRouter({String? initialLocation}) {
       ),
       GoRoute(
         path: Routes.myClass,
-        // TODO(auth): 로그인을 붙이면 `/users/me` 의 `class.id` 를 넘깁니다.
-        builder: (context, state) => const ClassMembersPage(classId: 8),
+        // TODO(auth): 로그인을 붙이면 `/users/me` 의 `class.id` 와 역할을 넘깁니다.
+        builder: (context, state) =>
+            const ClassMembersPage(classId: 8, canManageCashier: true),
       ),
       GoRoute(
         path: Routes.credit,
