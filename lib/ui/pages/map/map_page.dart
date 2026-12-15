@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../data/dummy/map_locations_dummy.dart';
 import '../../../data/dummy/map_markers_dummy.dart';
 import '../../../data/models/map_floor.dart';
+import '../../../data/models/map_floor_index.dart';
 import '../../../data/models/map_marker.dart';
 import '../../components/feedback/app_notice.dart';
 import 'widgets/campus_3d_map_layer.dart';
@@ -17,6 +19,7 @@ class MapPage extends StatefulWidget {
   const MapPage({
     super.key,
     this.markers,
+    this.floorIndex,
     this.initialSelectedBoothId,
     this.use3DMap,
     this.mapAsset = Campus3DMapLayer.defaultMapAsset,
@@ -24,6 +27,9 @@ class MapPage extends StatefulWidget {
 
   /// null 이면 더미 마커를 씁니다 (서버 SRV-24 연동 전).
   final List<MapMarker>? markers;
+
+  /// 서버 층 id → 화면 층. null 이면 더미 위치 트리를 씁니다 (서버 SRV-24 연동 전).
+  final MapFloorIndex? floorIndex;
 
   /// 처음 선택할 부스. 지도 탭을 그냥 열 때는 null 이라 선택된 부스가 없습니다.
   final int? initialSelectedBoothId;
@@ -59,11 +65,13 @@ class _MapPageState extends State<MapPage> {
 
   List<MapMarker> get _markers => widget.markers ?? mapMarkersDummy;
 
+  MapFloorIndex get _floorIndex => widget.floorIndex ?? mapFloorIndexDummy;
+
   MapFloor _initialFloor() {
     final boothId = widget.initialSelectedBoothId;
     for (final marker in _markers) {
       if (marker.boothId == boothId) {
-        return MapFloor.ofFloorId(marker.floorId) ?? MapFloor.initial;
+        return _floorIndex.floorOf(marker) ?? MapFloor.initial;
       }
     }
     return MapFloor.initial;
@@ -74,7 +82,7 @@ class _MapPageState extends State<MapPage> {
     final query = _query.trim();
     return [
       for (final marker in _markers)
-        if (_floor.contains(marker) &&
+        if (_floorIndex.contains(_floor, marker) &&
             marker.name.contains(query) &&
             (_grade == null || marker.grade == _grade))
           marker,

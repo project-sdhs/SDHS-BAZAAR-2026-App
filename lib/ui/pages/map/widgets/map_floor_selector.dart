@@ -74,6 +74,8 @@ class _FloorItem extends StatelessWidget {
       button: true,
       selected: selected,
       label: floor.label,
+      // 자식 GestureDetector 의 탭 의미를 지우므로, 화면 낭독기 탭도 같은 콜백을 실행하게 합니다.
+      onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

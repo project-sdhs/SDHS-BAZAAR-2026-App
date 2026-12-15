@@ -2,6 +2,7 @@ import 'package:bazaar_app/core/theme/app_colors.dart';
 import 'package:bazaar_app/core/theme/app_theme.dart';
 import 'package:bazaar_app/data/models/booth.dart';
 import 'package:bazaar_app/data/models/map_floor.dart';
+import 'package:bazaar_app/data/models/map_floor_index.dart';
 import 'package:bazaar_app/data/models/map_marker.dart';
 import 'package:bazaar_app/ui/components/feedback/app_notice.dart';
 import 'package:bazaar_app/ui/pages/map/map_page.dart';
@@ -55,6 +56,7 @@ Offset _point(MapMarker marker) => projectMapPoint(
 Future<void> _pumpMap(
   WidgetTester tester, {
   List<MapMarker>? markers,
+  MapFloorIndex? floorIndex,
   int? selected,
 }) async {
   tester.view.physicalSize = _viewport;
@@ -66,6 +68,7 @@ Future<void> _pumpMap(
       theme: AppTheme.light,
       home: MapPage(
         markers: markers ?? _markers,
+        floorIndex: floorIndex,
         initialSelectedBoothId: selected,
         use3DMap: false,
       ),
@@ -253,17 +256,44 @@ void main() {
   });
 
   group('층 선택', () {
+    // 서버 층 id 는 층수와 별개다: 명세 예시처럼 본관 1층 = 1, 신관 2층 = 12.
+    final floorIndex = MapFloorIndex.fromLocations([
+      {
+        'id': 1,
+        'name': '본관',
+        'floors': [
+          {'id': 1, 'name': '1층'},
+        ],
+      },
+      {
+        'id': 2,
+        'name': '신관',
+        'floors': [
+          {'id': 12, 'name': '2층'},
+          {'id': 7, 'name': '3층'},
+        ],
+      },
+      {
+        'id': 3,
+        'name': '운동장',
+        'floors': [
+          {'id': 40, 'name': '운동장'},
+        ],
+      },
+    ]);
     final floorMarkers = [
       ..._markers,
-      _marker(101, '1-1 솜사탕', grade: 1, floorId: MapFloor.floor1.floorId),
-      _marker(301, '3-3 방탈출', grade: 3, floorId: MapFloor.floor3.floorId),
-      _marker(
-        901,
-        '체육부 승부차기',
-        grade: null,
-        floorId: MapFloor.playground.floorId,
-      ),
+      _marker(101, '1-1 솜사탕', grade: 1, floorId: 1),
+      _marker(301, '3-3 방탈출', grade: 3, floorId: 7),
+      _marker(901, '체육부 승부차기', grade: null, floorId: 40),
     ];
+
+    Future<void> pumpFloors(WidgetTester tester, {int? selected}) => _pumpMap(
+      tester,
+      markers: floorMarkers,
+      floorIndex: floorIndex,
+      selected: selected,
+    );
 
     Future<void> tapFloor(WidgetTester tester, MapFloor floor) async {
       await tester.tap(
@@ -276,7 +306,7 @@ void main() {
     }
 
     testWidgets('3F · 2F · 1F · 운동장 순서로 보이고 처음에는 2F 가 선택돼 있다', (tester) async {
-      await _pumpMap(tester, markers: floorMarkers);
+      await pumpFloors(tester);
 
       final selector = tester.widget<MapFloorSelector>(
         find.byType(MapFloorSelector),
@@ -300,7 +330,7 @@ void main() {
     });
 
     testWidgets('층 선택은 오른쪽 · 학년 칩 아래에 있다', (tester) async {
-      await _pumpMap(tester, markers: floorMarkers);
+      await pumpFloors(tester);
 
       final selector = tester.getRect(find.byType(MapFloorSelector));
       expect(selector.right, _viewport.width - 16);
@@ -312,7 +342,7 @@ void main() {
     });
 
     testWidgets('층을 고르면 그 층 부스만 보인다', (tester) async {
-      await _pumpMap(tester, markers: floorMarkers);
+      await pumpFloors(tester);
 
       await tapFloor(tester, MapFloor.floor1);
       expect(find.text('1-1 솜사탕'), findsOneWidget);
@@ -332,7 +362,7 @@ void main() {
     });
 
     testWidgets('층과 학년 · 검색을 함께 거른다', (tester) async {
-      await _pumpMap(tester, markers: floorMarkers);
+      await pumpFloors(tester);
 
       await tester.tap(find.text('3학년'));
       await tester.pumpAndSettle();
@@ -345,7 +375,7 @@ void main() {
     });
 
     testWidgets('처음 선택할 부스가 다른 층이면 그 층으로 연다', (tester) async {
-      await _pumpMap(tester, markers: floorMarkers, selected: 101);
+      await pumpFloors(tester, selected: 101);
 
       expect(
         tester.widget<MapFloorSelector>(find.byType(MapFloorSelector)).selected,
