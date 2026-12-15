@@ -71,12 +71,30 @@ void main() {
       'location': '신관 2층 복도',
       'openHours': '10:00–15:00',
       'imageUrl': 'https://example.com/a.png',
+      'intro': {
+        'title': '즉석에서 굽는 타코야끼',
+        'body': '직접 준비했습니다.',
+        'notes': ['포장 용기는 유료예요'],
+      },
+      'menus': [
+        {
+          'id': 1,
+          'name': '타코야끼 8알',
+          'description': null,
+          'price': 3000,
+          'onSale': false,
+          'sortOrder': 1,
+          'imageUrl': null,
+        },
+      ],
       'operators': [
         {'name': '김서연', 'role': '반장'},
       ],
     };
     final booth = BoothDetail.fromJson(json);
     expect(booth.imageUrl, 'https://example.com/a.png');
+    expect(booth.intro?.notes, ['포장 용기는 유료예요']);
+    expect(booth.menus.single.onSale, isFalse);
     expect(booth.toJson(), json);
   });
 }
