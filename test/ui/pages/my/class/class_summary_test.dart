@@ -50,6 +50,28 @@ void main() {
     expect(tester.widget<Text>(find.text('4')).style!.color, AppColors.primary);
   });
 
+  testWidgets('통계 칸 안: 이름과 숫자 사이 6 · 숫자 줄 높이 30 (디자인)', (tester) async {
+    await tester.pumpWidget(
+      classApp(
+        classRepository((request) async => jsonResponse(rosterJson())),
+        const ClassMembersPage(classId: 8),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final label = tester.getRect(
+      find.descendant(
+        of: find.byType(ClassSummaryHeader),
+        matching: find.text('전체'),
+      ),
+    );
+    final number = tester.getRect(find.text('6').first);
+    final style = tester.widget<Text>(find.text('6').first).style!;
+    expect(number.top - label.bottom, 6);
+    expect(style.fontSize! * style.height!, closeTo(30, 0.001));
+    expect(number.height, closeTo(30, 0.5));
+  });
+
   testWidgets('불러오지 못하면 안내하고 다시 시도한다', (tester) async {
     var calls = 0;
     await tester.pumpWidget(
