@@ -5,9 +5,11 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../data/api/api_client.dart';
 import '../../../../data/models/class_roster.dart';
 import '../../../../data/repositories/class_repository.dart';
+import '../../../../state/class_member_logic.dart';
 import '../../../components/basic/basic.dart';
 import '../../../components/feedback/feedback.dart';
 import '../../../navigation/app_top_bar.dart';
+import 'widgets/class_filter_chips.dart';
 import 'widgets/class_summary_header.dart';
 
 /// 반 인원 화면 (`/my/class`). 반장과 담임 선생님이 우리 반 인원을 봅니다.
@@ -23,6 +25,7 @@ class ClassMembersPage extends StatefulWidget {
 class _ClassMembersPageState extends State<ClassMembersPage> {
   ClassRoster? _roster;
   Object? _error;
+  ClassMemberFilter _filter = ClassMemberFilter.all;
 
   ClassRepository get _repository => context.read<ClassRepository>();
 
@@ -90,6 +93,12 @@ class _ClassMembersPageState extends State<ClassMembersPage> {
         ClassSummaryHeader(
           className: roster.className,
           summary: roster.summary,
+        ),
+        const SizedBox(height: AppSpacing.s24),
+        ClassFilterChips(
+          summary: roster.summary,
+          value: _filter,
+          onChanged: (filter) => setState(() => _filter = filter),
         ),
       ],
     );
