@@ -2,6 +2,9 @@ import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
 import 'data/api/api_client.dart';
+import 'data/auth/auth_session.dart';
+import 'data/auth/token_storage.dart';
+import 'data/repositories/auth_repository.dart';
 import 'data/repositories/booth_repository.dart';
 import 'data/repositories/class_repository.dart';
 import 'data/repositories/payment_repository.dart';
@@ -17,6 +20,8 @@ class AppProviders extends StatelessWidget {
     super.key,
     required this.child,
     this.recentSearchStore,
+    this.authSession,
+    this.authRepository,
     this.boothRepository,
     this.paymentRepository,
     this.classRepository,
@@ -27,7 +32,15 @@ class AppProviders extends StatelessWidget {
   /// 최근 검색어를 저장할 곳. 없으면 앱을 끄면 사라지는 메모리 저장소를 씁니다.
   final RecentSearchStore? recentSearchStore;
 
-  /// 부스 서버 호출. 없으면 `ApiClient` 를 앱에서 하나만 만들어 씁니다(로그인 토큰도 여기 한 곳에 붙임).
+  /// 로그인 토큰. 서버를 부르는 모든 `ApiClient` 가 이것으로 토큰을 붙이고 갱신합니다.
+  /// 실제 앱은 `BazaarApp` 이 기기 보안 저장소를 쓰는 것을 넘깁니다 (라우터도 같은 것을 봐야 해서).
+  /// 없으면 앱을 끄면 사라지는 메모리 저장소로 만듭니다 (테스트 · 미리보기).
+  final AuthSession? authSession;
+
+  /// 로그인 · 로그아웃 서버 호출. 없으면 서버(`ApiClient`)를 부릅니다.
+  final AuthRepository? authRepository;
+
+  /// 부스 서버 호출. 없으면 서버(`ApiClient`)를 부릅니다.
   final BoothRepository? boothRepository;
 
   /// 크레딧 · 충전 · QR 결제 서버 호출. 없으면 서버(`ApiClient`)를 부릅니다.
@@ -41,25 +54,44 @@ class AppProviders extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        if (authSession case final session?)
+          ChangeNotifierProvider<AuthSession>.value(value: session)
+        else
+          ChangeNotifierProvider<AuthSession>(
+            create: (_) => AuthSession(storage: MemoryTokenStorage()),
+          ),
+        if (authRepository case final repository?)
+          Provider<AuthRepository>.value(value: repository)
+        else
+          Provider<AuthRepository>(
+            create: (context) {
+              final session = context.read<AuthSession>();
+              return AuthRepository(ApiClient(auth: session), session);
+            },
+            dispose: (_, repository) => repository.close(),
+          ),
         if (boothRepository case final repository?)
           Provider<BoothRepository>.value(value: repository)
         else
           Provider<BoothRepository>(
-            create: (_) => BoothRepository(ApiClient()),
+            create: (context) =>
+                BoothRepository(ApiClient(auth: context.read<AuthSession>())),
             dispose: (_, repository) => repository.close(),
           ),
         if (paymentRepository case final repository?)
           Provider<PaymentRepository>.value(value: repository)
         else
           Provider<PaymentRepository>(
-            create: (_) => PaymentRepository(ApiClient()),
+            create: (context) =>
+                PaymentRepository(ApiClient(auth: context.read<AuthSession>())),
             dispose: (_, repository) => repository.close(),
           ),
         if (classRepository case final repository?)
           Provider<ClassRepository>.value(value: repository)
         else
           Provider<ClassRepository>(
-            create: (_) => ClassRepository(ApiClient()),
+            create: (context) =>
+                ClassRepository(ApiClient(auth: context.read<AuthSession>())),
             dispose: (_, repository) => repository.close(),
           ),
         // 내 잔액 · 공개 설정. 처음 쓰는 화면이 열릴 때 서버에서 읽습니다.
