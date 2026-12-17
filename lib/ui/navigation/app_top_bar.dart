@@ -10,6 +10,7 @@ class AppTopBar extends StatelessWidget {
     this.title,
     this.description,
     this.descriptionColor = AppColors.muted,
+    this.compactTitle,
     this.onShare,
   });
 
@@ -19,6 +20,9 @@ class AppTopBar extends StatelessWidget {
 
   /// 설명 글자 색. 기본은 보조 글자(muted), 막힌 상태를 알릴 때는 `AppColors.danger`.
   final Color descriptionColor;
+
+  /// 뒤로 버튼 옆에 작게 붙는 제목 (스크롤해서 큰 제목이 가려졌을 때). 상단 높이는 그대로예요.
+  final String? compactTitle;
 
   // [리뷰 4] 필요한 화면만 콜백을 전달
   final VoidCallback? onShare;
@@ -68,7 +72,26 @@ class AppTopBar extends StatelessWidget {
                       },
                     ),
                   ),
-                const Spacer(),
+                if (compactTitle case final compact?)
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(left: canGoBack ? 0 : 15),
+                      child: Text(
+                        compact,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Pretendard',
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          height: 25.5 / 17,
+                          color: AppColors.foreground,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  const Spacer(),
                 // [리뷰 4] 공유 콜백이 있는 화면에서만 오른쪽 버튼을 표시
                 if (onShare != null)
                   SizedBox(

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'data/api/api_client.dart';
 import 'data/repositories/booth_repository.dart';
+import 'data/repositories/class_repository.dart';
 import 'data/repositories/payment_repository.dart';
 import 'data/repositories/recent_search_store.dart';
 import 'state/credit_store.dart';
@@ -18,6 +19,7 @@ class AppProviders extends StatelessWidget {
     this.recentSearchStore,
     this.boothRepository,
     this.paymentRepository,
+    this.classRepository,
   });
 
   final Widget child;
@@ -31,6 +33,9 @@ class AppProviders extends StatelessWidget {
   /// 크레딧 · 충전 · QR 결제 서버 호출. 없으면 서버(`ApiClient`)를 부릅니다.
   /// 테스트 · 미리보기에서만 가짜 저장소를 넘깁니다.
   final PaymentRepository? paymentRepository;
+
+  /// 반 인원 서버 호출. 없으면 서버(`ApiClient`)를 부릅니다.
+  final ClassRepository? classRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +53,13 @@ class AppProviders extends StatelessWidget {
         else
           Provider<PaymentRepository>(
             create: (_) => PaymentRepository(ApiClient()),
+            dispose: (_, repository) => repository.close(),
+          ),
+        if (classRepository case final repository?)
+          Provider<ClassRepository>.value(value: repository)
+        else
+          Provider<ClassRepository>(
+            create: (_) => ClassRepository(ApiClient()),
             dispose: (_, repository) => repository.close(),
           ),
         // 내 잔액 · 공개 설정. 처음 쓰는 화면이 열릴 때 서버에서 읽습니다.

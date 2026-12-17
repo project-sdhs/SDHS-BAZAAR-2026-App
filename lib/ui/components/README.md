@@ -5,4 +5,4 @@
 - `inputs/` — 텍스트 필드, 검색 필드 (`inputs.dart`)
 - `feedback/` — 빈 상태, 토스트, 다이얼로그, 바텀시트 (`feedback.dart`)
 - `booth_view/` — `BoothView` 부스 카드 3종 크기 (`booth_views.dart`)
-- `credit_amount/` — `AppCreditAmount` (`credit_amounts.dart`에서 가져옵니다)
+- `credit_amount/` — `AppCreditAmount`, 문장 속 금액을 코인으로 바꾸는 `AppCreditText` (`credit_amounts.dart`에서 가져옵니다)

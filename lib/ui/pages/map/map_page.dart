@@ -5,8 +5,11 @@ import 'package:provider/provider.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../data/dummy/map_locations_dummy.dart';
 import '../../../data/dummy/map_markers_dummy.dart';
 import '../../../data/models/booth.dart';
+import '../../../data/models/map_floor.dart';
+import '../../../data/models/map_floor_index.dart';
 import '../../../data/models/map_marker.dart';
 import '../../../data/repositories/booth_repository.dart';
 import '../../components/feedback/app_notice.dart';
@@ -14,6 +17,7 @@ import 'widgets/campus_3d_map_layer.dart';
 import 'widgets/campus_map_layer.dart';
 import 'widgets/map_booth_sheet.dart';
 import 'widgets/map_cluster_sheet.dart';
+import 'widgets/map_floor_selector.dart';
 import 'widgets/map_grade_chips.dart';
 import 'widgets/map_search_bar.dart';
 
@@ -21,6 +25,7 @@ class MapPage extends StatefulWidget {
   const MapPage({
     super.key,
     this.markers,
+    this.floorIndex,
     this.initialSelectedBoothId,
     this.use3DMap,
     this.mapAsset = Campus3DMapLayer.defaultMapAsset,
@@ -30,6 +35,9 @@ class MapPage extends StatefulWidget {
 
   /// null 이면 더미 마커를 씁니다 (서버 SRV-24 연동 전).
   final List<MapMarker>? markers;
+
+  /// 서버 층 id → 화면 층. null 이면 더미 위치 트리를 씁니다 (서버 SRV-24 연동 전).
+  final MapFloorIndex? floorIndex;
 
   /// 처음 선택할 부스. 지도 탭을 그냥 열 때는 null 이라 선택된 부스가 없습니다.
   final int? initialSelectedBoothId;
@@ -50,6 +58,9 @@ class MapPage extends StatefulWidget {
   static const double searchBarTop = AppSpacing.s8;
   static const double chipsTop = AppSpacing.s8;
 
+  /// 학년 칩 아래에서 층 선택까지의 간격
+  static const double floorSelectorTop = AppSpacing.s16;
+
   static const String fallbackMessage = '3D 지도를 불러오지 못해 부스 위치만 간단히 보여 드려요';
 
   @override
@@ -66,6 +77,9 @@ class _MapPageState extends State<MapPage> {
 
   /// 부스 id → 부스 목록의 한 줄. 불러오기 전 · 실패하면 비어 있습니다.
   Map<int, Booth> _booths = const {};
+
+  /// 지금 보고 있는 층. 처음 선택할 부스가 있으면 그 부스의 층으로 엽니다.
+  late MapFloor _floor = _initialFloor();
 
   /// 3D 지도가 실패하면 true. 이후로는 2D 레이어와 안내 문구를 보여 줍니다.
   bool _map3DFailed = false;
@@ -101,17 +115,31 @@ class _MapPageState extends State<MapPage> {
   void _openBooth(MapMarker booth) =>
       context.push(Routes.boothDetail('${booth.boothId}'));
 
-  /// 검색어 · 학년으로 거른 부스. 클러스터는 이 목록으로 레이어가 다시 계산합니다.
+  MapFloorIndex get _floorIndex => widget.floorIndex ?? mapFloorIndexDummy;
+
+  MapFloor _initialFloor() {
+    final boothId = widget.initialSelectedBoothId;
+    for (final marker in _markers) {
+      if (marker.boothId == boothId) {
+        return _floorIndex.floorOf(marker) ?? MapFloor.initial;
+      }
+    }
+    return MapFloor.initial;
+  }
+
+  /// 고른 층 · 검색어 · 학년으로 거른 부스. 클러스터는 이 목록으로 레이어가 다시 계산합니다.
   List<MapMarker> get _visibleMarkers {
     final query = _query.trim();
-    if (query.isEmpty && _grade == null) return _markers;
     return [
       for (final marker in _markers)
-        if (marker.name.contains(query) &&
+        if (_floorIndex.contains(_floor, marker) &&
+            marker.name.contains(query) &&
             (_grade == null || marker.grade == _grade))
           marker,
     ];
   }
+
+  void _selectFloor(MapFloor floor) => setState(() => _floor = floor);
 
   void _selectBooth(MapMarker booth) => setState(() {
     _selectedBoothId = booth.boothId;
@@ -129,8 +157,12 @@ class _MapPageState extends State<MapPage> {
 
   @override
   Widget build(BuildContext context) {
+    // 운동장처럼 3D 지도에 없는 층은 2D 레이어로 보여 줍니다.
+    final mapFloorId = _floor.mapFloorId;
     final use3DMap =
-        (widget.use3DMap ?? Campus3DMapLayer.isSupported) && !_map3DFailed;
+        (widget.use3DMap ?? Campus3DMapLayer.isSupported) &&
+        !_map3DFailed &&
+        mapFloorId != null;
     final markers = _visibleMarkers;
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -146,6 +178,7 @@ class _MapPageState extends State<MapPage> {
               onClusterTap: _showClusterBooths,
               onFailed: _on3DFailed,
               mapAsset: widget.mapAsset,
+              floor: mapFloorId,
             )
           else
             CampusMapLayer(
@@ -185,6 +218,18 @@ class _MapPageState extends State<MapPage> {
                         icon: Icons.info_outline,
                         tone: AppNoticeTone.neutral,
                       ),
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        top: MapPage.floorSelectorTop,
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: MapFloorSelector(
+                          selected: _floor,
+                          onChanged: _selectFloor,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
