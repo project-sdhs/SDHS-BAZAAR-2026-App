@@ -2,7 +2,7 @@ import '../models/map_marker.dart';
 
 /// `GET /booths/map` 응답 예시 모양의 더미. 실제 위치는 서버(SRV-24) 연동 시 받습니다.
 ///
-/// 모두 2층(`floorId: 12`)입니다. x · y 는 assets/maps/campus.json 2F 의 방 가운데,
+/// 모두 신관 2층(`floorId: 12`, map_locations_dummy.dart 위치 트리에서 2F)입니다. x · y 는 assets/maps/campus.json 2F 의 방 가운데,
 /// `spaceId` 는 같은 파일의 방 id 입니다 (`spaceId` 는 API 에 아직 없는 앱 쪽 임시 값).
 /// 교실 3 과 2층 복도에는 클러스터가 보이도록 부스를 여럿 둡니다.
 const Map<String, Object?> mapMarkersDummyJson = {
