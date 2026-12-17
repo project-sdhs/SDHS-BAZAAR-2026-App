@@ -8,17 +8,22 @@ import 'map_marker.dart';
 class MapFloorIndex {
   const MapFloorIndex(this.byFloorId);
 
-  /// 위치 트리 JSON 으로 만듭니다. 이름을 알 수 없는 층은 빠집니다.
+  /// 위치 트리 JSON 으로 만듭니다. 어느 화면 층에도 맞지 않는 층은 빠집니다.
   ///
-  /// 응답 모양은 `[{id, name, floors: [{id, name}]}]` 로 가정했습니다. 실제 명세와 키 이름이
-  /// 다르면 여기만 맞추면 됩니다.
+  /// 각 층은 명세의 `Floor` 모양 `{id, level, label, mapImageUrl, widthM, heightM, zones}`
+  /// 입니다. 실내 층은 숫자 `level` 로, 운동장은 건물 이름이나 층 `label` 로 구분합니다.
   factory MapFloorIndex.fromLocations(List<dynamic> buildings) {
     final byFloorId = <int, MapFloor>{};
     for (final building in buildings.cast<Map<String, dynamic>>()) {
+      final buildingName = building['name'] as String?;
       for (final floor
           in (building['floors'] as List<dynamic>? ?? const [])
               .cast<Map<String, dynamic>>()) {
-        final mapped = MapFloor.ofLocationName(floor['name']! as String);
+        final mapped = MapFloor.ofLocation(
+          level: floor['level'] as int?,
+          label: floor['label'] as String?,
+          buildingName: buildingName,
+        );
         if (mapped != null) byFloorId[floor['id']! as int] = mapped;
       }
     }

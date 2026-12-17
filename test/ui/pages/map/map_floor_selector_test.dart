@@ -74,34 +74,42 @@ void main() {
     handle.dispose();
   });
 
-  test('위치 트리 층 이름으로 화면 층을 찾는다', () {
-    expect(MapFloor.ofLocationName('1층'), MapFloor.floor1);
-    expect(MapFloor.ofLocationName('2F'), MapFloor.floor2);
-    expect(MapFloor.ofLocationName(' 3 층 '), MapFloor.floor3);
-    expect(MapFloor.ofLocationName('운동장'), MapFloor.playground);
-    expect(MapFloor.ofLocationName('옥상'), isNull);
-    expect(MapFloor.ofLocationName('4층'), isNull);
+  test('위치 트리 층수 · 이름으로 화면 층을 찾는다', () {
+    expect(MapFloor.ofLocation(level: 1, label: '본관 1층'), MapFloor.floor1);
+    expect(MapFloor.ofLocation(level: 2), MapFloor.floor2);
+    expect(MapFloor.ofLocation(level: 3, label: '신관 3층'), MapFloor.floor3);
+    expect(MapFloor.ofLocation(level: 1, label: '운동장'), MapFloor.playground);
+    expect(
+      MapFloor.ofLocation(level: 1, label: '1층', buildingName: '운동장'),
+      MapFloor.playground,
+    );
+    expect(MapFloor.ofLocation(level: 4, label: '옥상'), isNull);
+    expect(MapFloor.ofLocation(level: null), isNull);
     expect(MapFloor.playground.mapFloorId, isNull);
   });
 
-  test('서버 층 id 는 층수와 상관없이 위치 트리로 매핑한다', () {
+  test('명세 Floor 응답 그대로 서버 층 id 를 층수로 매핑한다', () {
+    // openapi.yaml LocationTree 예시: 본관 1층(id 1, level 1) · 신관 2층(id 12, level 2).
+    // 층에 name 은 없고 {id, level, label, mapImageUrl, widthM, heightM, zones} 만 온다.
     final index = MapFloorIndex.fromLocations([
       {
         'id': 1,
         'name': '본관',
-        'floors': [
-          {'id': 1, 'name': '1층'},
-          {'id': 2, 'name': '2층'},
-        ],
+        'floors': [_specFloor(1, 1, '본관 1층'), _specFloor(2, 2, '본관 2층')],
       },
       {
         'id': 2,
         'name': '신관',
         'floors': [
-          {'id': 11, 'name': '1층'},
-          {'id': 12, 'name': '2층'},
-          {'id': 99, 'name': '옥상'},
+          _specFloor(11, 1, '신관 1층'),
+          _specFloor(12, 2, '신관 2층'),
+          _specFloor(99, 5, '신관 옥상'),
         ],
+      },
+      {
+        'id': 3,
+        'name': '운동장',
+        'floors': [_specFloor(40, 1, '운동장')],
       },
     ]);
     expect(index.byFloorId, {
@@ -109,6 +117,18 @@ void main() {
       2: MapFloor.floor2,
       11: MapFloor.floor1,
       12: MapFloor.floor2,
+      40: MapFloor.playground,
     });
   });
 }
+
+/// 명세 `Floor` 한 개 (name 없음)
+Map<String, Object?> _specFloor(int id, int level, String label) => {
+  'id': id,
+  'level': level,
+  'label': label,
+  'mapImageUrl': 'https://example.com/floors/$id.png',
+  'widthM': 60.0,
+  'heightM': 30.0,
+  'zones': const <Object?>[],
+};

@@ -257,28 +257,31 @@ void main() {
 
   group('층 선택', () {
     // 서버 층 id 는 층수와 별개다: 명세 예시처럼 본관 1층 = 1, 신관 2층 = 12.
+    // 층은 명세 Floor 모양 그대로 받는다 (name 없음, level · label).
+    Map<String, Object?> specFloor(int id, int level, String label) => {
+      'id': id,
+      'level': level,
+      'label': label,
+      'mapImageUrl': 'https://example.com/floors/$id.png',
+      'widthM': 60.0,
+      'heightM': 30.0,
+      'zones': const <Object?>[],
+    };
     final floorIndex = MapFloorIndex.fromLocations([
       {
         'id': 1,
         'name': '본관',
-        'floors': [
-          {'id': 1, 'name': '1층'},
-        ],
+        'floors': [specFloor(1, 1, '본관 1층')],
       },
       {
         'id': 2,
         'name': '신관',
-        'floors': [
-          {'id': 12, 'name': '2층'},
-          {'id': 7, 'name': '3층'},
-        ],
+        'floors': [specFloor(12, 2, '신관 2층'), specFloor(7, 3, '신관 3층')],
       },
       {
         'id': 3,
         'name': '운동장',
-        'floors': [
-          {'id': 40, 'name': '운동장'},
-        ],
+        'floors': [specFloor(40, 1, '운동장')],
       },
     ]);
     final floorMarkers = [
