@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const booths = [
   HomeBusyBoothItem(
+    boothId: 23,
     rank: 2,
     name: '타코야끼',
     category: '간식',
@@ -18,6 +19,7 @@ const booths = [
     minPrice: 200,
   ),
   HomeBusyBoothItem(
+    boothId: 7,
     rank: 1,
     name: '로제떡볶이',
     category: '분식',
@@ -53,9 +55,19 @@ void main() {
     expect(cards.first.minPrice, 1500);
     expect(cards.first.trailingLabel, '주문 128');
     expect(cards.first.locationLabel, '본관 1층 로비');
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName ==
+                'assets/images/credit_coin.png',
+      ),
+      findsNWidgets(2),
+    );
   });
 
-  testWidgets('390 화면에서 좌우 16·카드 264x180·간격 8이고 가로로 스크롤한다', (tester) async {
+  testWidgets('390 화면에서 좌우 16·카드 264x180·간격 12이고 가로로 스크롤한다', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(page());
@@ -76,7 +88,7 @@ void main() {
     );
     expect(panel.top - first.top, 108);
     expect(panel.height, 72);
-    expect(second.left - first.right, 8);
+    expect(second.left - first.right, 12);
     await tester.drag(
       find.byType(SingleChildScrollView),
       const Offset(-250, 0),
@@ -92,7 +104,13 @@ void main() {
   testWidgets('빈 목록이면 예시 숫자 대신 안내를 표시한다', (tester) async {
     await tester.pumpWidget(page(items: []));
     expect(find.byType(BoothView), findsNothing);
-    expect(find.text('아직 표시할 부스가 없어요'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(HomeBusyBoothsSection),
+        matching: find.text('아직 표시할 부스가 없어요'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('큰 글자와 좁은 화면에서도 넘치지 않는다', (tester) async {
@@ -151,7 +169,13 @@ void main() {
     await tester.pumpAndSettle();
     void expectEmptyStatistics() {
       expect(find.byType(BoothView), findsNothing);
-      expect(find.text('아직 표시할 부스가 없어요'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(HomeBusyBoothsSection),
+          matching: find.text('아직 표시할 부스가 없어요'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('주문 128'), findsNothing);
       expect(find.text('주문 97'), findsNothing);
       expect(find.textContaining(' 기준'), findsNothing);

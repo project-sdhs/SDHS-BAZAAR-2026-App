@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../data/models/booth.dart';
+import '../../../data/models/popular_booth.dart';
 import '../../../data/repositories/booth_repository.dart';
-import 'home_intro.dart';
-import 'home_top_bar.dart';
-import 'home_search_bar.dart';
 import 'home_busy_booths_section.dart';
+import 'home_intro.dart';
+import 'home_search_bar.dart';
+import 'home_top_bar.dart';
 
-/// 홈 탭. 아래로 당기면 열린 부스 개수를 다시 불러옴
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -17,23 +18,68 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late Future<int> _openBoothCount;
+  late Future<_BusyBoothsData> _busyBooths;
 
   @override
   void initState() {
     super.initState();
-    // 앱에서 제공하는 저장소를 사용하므로 테스트 응답도 주입
-    _openBoothCount = context.read<BoothRepository>().openBoothCount();
+    final repository = context.read<BoothRepository>();
+    _openBoothCount = repository.openBoothCount();
+    final booths = repository.booths();
+    _busyBooths = _loadBusyBooths(repository, booths);
+  }
+
+  Future<_BusyBoothsData> _loadBusyBooths(
+    BoothRepository repository,
+    Future<List<Booth>> booths,
+  ) async {
+    // 인기 순위·주문 수·baseTime은 같은 응답에서 받고, 카드의 보충 정보는 ID로 연결합니다.
+    final responses = await Future.wait<Object>([
+      repository.popularBooths(),
+      booths,
+    ]);
+    final popular = responses[0] as PopularBoothsResult;
+    final details = {
+      for (final booth in responses[1] as List<Booth>) booth.id: booth,
+    };
+    return _BusyBoothsData(
+      baseTime: popular.baseTime,
+      booths: [
+        for (final item in popular.items)
+          HomeBusyBoothItem(
+            boothId: item.boothId,
+            rank: item.rank,
+            name: item.name,
+            category: details[item.boothId]?.category ?? '분류 미정',
+            paymentCount: item.paymentCount,
+            locationLabel: details[item.boothId]?.locationLabel,
+            minPrice: details[item.boothId]?.minPrice,
+            thumbnail: switch (repository.imageUrl(
+              details[item.boothId]?.imageUrl,
+            )) {
+              final String url => NetworkImage(url),
+              null => null,
+            },
+          ),
+      ],
+    );
   }
 
   Future<void> _refresh() async {
-    final request = context.read<BoothRepository>().openBoothCount();
+    final repository = context.read<BoothRepository>();
+    final openBoothCount = repository.openBoothCount();
+    final booths = repository.booths();
+    final busyBooths = _loadBusyBooths(repository, booths);
+
     setState(() {
-      _openBoothCount = request;
+      _openBoothCount = openBoothCount;
+      _busyBooths = busyBooths;
     });
+
     try {
-      await request;
+      await Future.wait<Object>([openBoothCount, busyBooths]);
     } catch (_) {
-      // 오류 문구는 HomeIntro에서 표시하고 새로고침 표시는 종료
+      // 각 위젯에서 요청 오류를 표시합니다.
     }
   }
 
@@ -43,24 +89,41 @@ class _HomePageState extends State<HomePage> {
       body: SafeArea(
         child: Column(
           children: [
-            // 상단바는 스크롤 영역 밖에 두어 항상 고정
             HomeTopBar(
               hasUnread: true,
               onNotificationPressed: () {
-                // 알림 화면 연결은 별도 작업
+                // 알림 화면 연결은 별도 작업입니다.
               },
             ),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: _refresh,
                 child: ListView(
-                  // 내용이 짧아도 아래로 당겨 재시도
                   physics: const AlwaysScrollableScrollPhysics(),
                   children: [
                     HomeIntro(openBoothCount: _openBoothCount),
                     const HomeSearchBar(),
-                    // TODO: 서버 연동 시 실제 목록과 응답의 기준 시각을 함께 전달합니다.
-                    const HomeBusyBoothsSection(booths: []),
+                    FutureBuilder<_BusyBoothsData>(
+                      future: _busyBooths,
+                      builder: (context, snapshot) {
+                        final done =
+                            snapshot.connectionState == ConnectionState.done;
+                        final data = done && !snapshot.hasError
+                            ? snapshot.data
+                            : null;
+                        return HomeBusyBoothsSection(
+                          booths: data?.booths ?? const [],
+                          referenceTime: data != null && data.booths.isNotEmpty
+                              ? data.baseTime
+                              : null,
+                          statusMessage: !done
+                              ? '인기 부스를 불러오는 중이에요'
+                              : snapshot.hasError
+                              ? '인기 부스를 불러오지 못했어요'
+                              : null,
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -70,4 +133,11 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+}
+
+class _BusyBoothsData {
+  const _BusyBoothsData({required this.baseTime, required this.booths});
+
+  final DateTime baseTime;
+  final List<HomeBusyBoothItem> booths;
 }

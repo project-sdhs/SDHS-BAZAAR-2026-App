@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/router/routes.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -9,6 +12,7 @@ import '../../components/booth_view/booth_views.dart';
 /// 카드 표시용 데이터
 class HomeBusyBoothItem {
   const HomeBusyBoothItem({
+    required this.boothId,
     required this.rank,
     required this.name,
     required this.category,
@@ -20,6 +24,7 @@ class HomeBusyBoothItem {
   }) : assert(rank > 0),
        assert(paymentCount >= 0);
 
+  final int boothId;
   final int rank;
   final String name;
   final String category;
@@ -36,9 +41,11 @@ class HomeBusyBoothsSection extends StatelessWidget {
     super.key,
     required this.booths,
     this.referenceTime,
+    this.statusMessage,
   });
 
   final List<HomeBusyBoothItem> booths;
+  final String? statusMessage;
 
   /// 통계 응답의 기준 시각입니다. 없으면 시각 문구를 표시하지 않습니다.
   /// 기기의 현재 시각으로 대체하거나 시간 경과만으로 갱신하지 않습니다.
@@ -85,13 +92,13 @@ class HomeBusyBoothsSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.s8),
-        if (booths.isEmpty)
+        if (statusMessage != null || booths.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.screenHorizontal,
             ),
             child: Text(
-              '아직 표시할 부스가 없어요',
+              statusMessage ?? '아직 표시할 부스가 없어요',
               style: AppTypography.bodySmall.copyWith(color: AppColors.muted),
             ),
           )
@@ -102,10 +109,13 @@ class HomeBusyBoothsSection extends StatelessWidget {
               horizontal: AppSpacing.screenHorizontal,
             ),
             child: Row(
-              spacing: AppSpacing.s8,
+              spacing: 12,
               children: [
                 for (final booth in booths)
                   BoothView(
+                    onTap: () => context.push(
+                      Routes.boothDetail(booth.boothId.toString()),
+                    ),
                     name: booth.name,
                     category: booth.category,
                     locationLabel: booth.locationLabel,
@@ -115,7 +125,6 @@ class HomeBusyBoothsSection extends StatelessWidget {
                     size: BoothViewSize.home,
                     // 카드 높이 180 - 정보 띠 72 = 위에서 108.
                     infoPanelMinHeight: 72,
-                    showPriceCoin: false,
                     thumbnail: booth.thumbnail,
                     fallbackColor: booth.fallbackColor,
                   ),
