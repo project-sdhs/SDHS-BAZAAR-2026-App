@@ -342,9 +342,9 @@ void main() {
               .dy,
       ];
       expect(tops, orderedEquals([...tops]..sort()));
-      expect(find.text('2-3 타코야끼'), findsOneWidget);
-      expect(find.text('1-1 솜사탕'), findsNothing);
-      expect(find.text('3-3 방탈출'), findsNothing);
+      expect(_markerText('2-3 타코야끼'), findsOneWidget);
+      expect(_markerText('1-1 솜사탕'), findsNothing);
+      expect(_markerText('3-3 방탈출'), findsNothing);
     });
 
     testWidgets('층 선택은 오른쪽 · 학년 칩 아래에 있다', (tester) async {
@@ -363,20 +363,20 @@ void main() {
       await pumpFloors(tester);
 
       await tapFloor(tester, MapFloor.floor1);
-      expect(find.text('1-1 솜사탕'), findsOneWidget);
-      expect(find.text('2-3 타코야끼'), findsNothing);
+      expect(_markerText('1-1 솜사탕'), findsOneWidget);
+      expect(_markerText('2-3 타코야끼'), findsNothing);
       expect(
         tester.widget<MapFloorSelector>(find.byType(MapFloorSelector)).selected,
         MapFloor.floor1,
       );
 
       await tapFloor(tester, MapFloor.floor3);
-      expect(find.text('3-3 방탈출'), findsOneWidget);
-      expect(find.text('1-1 솜사탕'), findsNothing);
+      expect(_markerText('3-3 방탈출'), findsOneWidget);
+      expect(_markerText('1-1 솜사탕'), findsNothing);
 
       await tapFloor(tester, MapFloor.playground);
-      expect(find.text('체육부 승부차기'), findsOneWidget);
-      expect(find.text('3-3 방탈출'), findsNothing);
+      expect(_markerText('체육부 승부차기'), findsOneWidget);
+      expect(_markerText('3-3 방탈출'), findsNothing);
     });
 
     testWidgets('층과 학년 · 검색을 함께 거른다', (tester) async {
@@ -384,12 +384,12 @@ void main() {
 
       await tester.tap(find.text('3학년'));
       await tester.pumpAndSettle();
-      expect(find.text('3-1 로제떡볶이'), findsOneWidget);
-      expect(find.text('3-3 방탈출'), findsNothing);
+      expect(_markerText('3-1 로제떡볶이'), findsOneWidget);
+      expect(_markerText('3-3 방탈출'), findsNothing);
 
       await tapFloor(tester, MapFloor.floor3);
-      expect(find.text('3-3 방탈출'), findsOneWidget);
-      expect(find.text('3-1 로제떡볶이'), findsNothing);
+      expect(_markerText('3-3 방탈출'), findsOneWidget);
+      expect(_markerText('3-1 로제떡볶이'), findsNothing);
     });
 
     testWidgets('처음 선택할 부스가 다른 층이면 그 층으로 연다', (tester) async {
