@@ -55,13 +55,13 @@ class _BoothDetailPageState extends State<BoothDetailPage> {
   /// 화면에 실제로 있는 영역만, 탭 순서대로.
   List<BoothDetailTab> get _tabs => [
     BoothDetailTab.menu,
-    if (_booth.intro != null) BoothDetailTab.intro,
+    if (_booth.description != null) BoothDetailTab.intro,
     if (_booth.operators.isNotEmpty) BoothDetailTab.operators,
   ];
 
   /// 스크롤 순서 (위 → 아래). 기본 정보 바로 아래 소개 · 운영진, 그 다음 메뉴.
   List<BoothDetailTab> get _flow => [
-    if (_booth.intro != null) BoothDetailTab.intro,
+    if (_booth.description != null) BoothDetailTab.intro,
     if (_booth.operators.isNotEmpty) BoothDetailTab.operators,
     BoothDetailTab.menu,
   ];
@@ -172,7 +172,7 @@ class _BoothDetailPageState extends State<BoothDetailPage> {
   @override
   Widget build(BuildContext context) {
     final booth = _booth;
-    final intro = booth.intro;
+    final intro = booth.description;
     return Scaffold(
       backgroundColor: AppColors.canvas,
       body: SafeArea(
@@ -217,7 +217,7 @@ class _BoothDetailPageState extends State<BoothDetailPage> {
                               if (intro != null)
                                 _section(
                                   BoothDetailTab.intro,
-                                  BoothIntroCard(intro: intro),
+                                  BoothIntroCard(markdown: intro),
                                 ),
                               if (booth.operators.isNotEmpty)
                                 _section(

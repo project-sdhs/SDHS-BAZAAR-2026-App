@@ -10,7 +10,7 @@ class BoothDetail {
     required this.location,
     required this.openHours,
     this.imageUrl,
-    this.intro,
+    this.description,
     this.menus = const [],
     this.operators = const [],
   });
@@ -23,15 +23,17 @@ class BoothDetail {
   final String openHours;
   final String? imageUrl;
 
-  /// 부스 소개 카드. 없으면 소개 영역 · 탭을 숨깁니다.
-  final BoothIntro? intro;
+  /// 부스 소개 글 (마크다운, 서버 SRV-23 `description`). 비어 있으면 null 이고, 소개 영역 · 탭을 숨깁니다.
+  ///
+  /// 본문 속 금액은 `200C` · `200크레딧` 으로 적으면 숫자 + 코인으로 보여 줍니다.
+  final String? description;
 
   /// 메뉴 (명세 `Menu`, 표시 순서대로)
   final List<PayMenu> menus;
   final List<BoothOperator> operators;
 
   factory BoothDetail.fromJson(Map<String, dynamic> json) {
-    final intro = json['intro'];
+    final description = (json['description'] as String?)?.trim();
     return BoothDetail(
       id: json['id'] as String,
       name: json['name'] as String,
@@ -40,7 +42,9 @@ class BoothDetail {
       location: json['location'] as String,
       openHours: json['openHours'] as String,
       imageUrl: json['imageUrl'] as String?,
-      intro: intro is Map<String, dynamic> ? BoothIntro.fromJson(intro) : null,
+      description: description == null || description.isEmpty
+          ? null
+          : description,
       menus: [
         for (final item in json['menus'] as List<dynamic>? ?? const [])
           PayMenu.fromJson(item as Map<String, Object?>),
@@ -60,41 +64,9 @@ class BoothDetail {
     'location': location,
     'openHours': openHours,
     'imageUrl': imageUrl,
-    'intro': intro?.toJson(),
+    'description': description,
     'menus': [for (final menu in menus) menu.toJson()],
     'operators': [for (final operator in operators) operator.toJson()],
-  };
-}
-
-/// 부스 소개 카드 내용 (제목 · 본문 · 안내 목록).
-class BoothIntro {
-  const BoothIntro({
-    required this.title,
-    required this.body,
-    this.notes = const [],
-  });
-
-  final String title;
-  final String body;
-
-  /// 본문 아래 `·` 로 붙는 안내 문장들
-  final List<String> notes;
-
-  factory BoothIntro.fromJson(Map<String, dynamic> json) {
-    return BoothIntro(
-      title: json['title'] as String,
-      body: json['body'] as String,
-      notes: [
-        for (final note in json['notes'] as List<dynamic>? ?? const [])
-          note as String,
-      ],
-    );
-  }
-
-  Map<String, dynamic> toJson() => {
-    'title': title,
-    'body': body,
-    'notes': notes,
   };
 }
 

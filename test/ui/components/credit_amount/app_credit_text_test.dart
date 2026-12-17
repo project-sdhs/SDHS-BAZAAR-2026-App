@@ -1,4 +1,3 @@
-import 'package:bazaar_app/data/models/booth_detail.dart';
 import 'package:bazaar_app/ui/components/credit_amount/credit_amounts.dart';
 import 'package:bazaar_app/ui/pages/booth_detail/widgets/booth_intro_card.dart';
 import 'package:flutter/material.dart';
@@ -86,16 +85,17 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         const BoothIntroCard(
-          intro: BoothIntro(
-            title: '즉석 타코야끼',
-            body: '8알 세트는 3000C예요',
-            notes: ['포장 용기는 개당 200크레딧이 추가됩니다'],
-          ),
+          markdown: '''
+### 즉석 타코야끼
+
+8알 세트는 3000C예요
+
+- 포장 용기는 개당 200크레딧이 추가됩니다
+''',
         ),
       ),
     );
 
-    expect(find.byType(AppCreditText), findsNWidgets(2));
     expect(find.bySemanticsLabel('8알 세트는 3,000 크레딧예요'), findsOneWidget);
     expect(find.bySemanticsLabel('포장 용기는 개당 200 크레딧이 추가됩니다'), findsOneWidget);
     expect(find.byType(Image), findsNWidgets(2));
