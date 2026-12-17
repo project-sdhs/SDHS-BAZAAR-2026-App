@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'data/api/api_client.dart';
 import 'data/auth/auth_session.dart';
+import 'data/auth/google_login.dart';
 import 'data/auth/token_storage.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/booth_repository.dart';
@@ -22,6 +23,7 @@ class AppProviders extends StatelessWidget {
     this.recentSearchStore,
     this.authSession,
     this.authRepository,
+    this.googleLogin,
     this.boothRepository,
     this.paymentRepository,
     this.classRepository,
@@ -39,6 +41,9 @@ class AppProviders extends StatelessWidget {
 
   /// 로그인 · 로그아웃 서버 호출. 없으면 서버(`ApiClient`)를 부릅니다.
   final AuthRepository? authRepository;
+
+  /// Google 계정 선택 창. 없으면 `google_sign_in` 플러그인을 씁니다. 테스트에서만 가짜를 넘깁니다.
+  final GoogleLogin? googleLogin;
 
   /// 부스 서버 호출. 없으면 서버(`ApiClient`)를 부릅니다.
   final BoothRepository? boothRepository;
@@ -70,6 +75,9 @@ class AppProviders extends StatelessWidget {
             },
             dispose: (_, repository) => repository.close(),
           ),
+        Provider<GoogleLogin>.value(
+          value: googleLogin ?? const PluginGoogleLogin(),
+        ),
         if (boothRepository case final repository?)
           Provider<BoothRepository>.value(value: repository)
         else

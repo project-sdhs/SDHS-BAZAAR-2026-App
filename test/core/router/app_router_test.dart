@@ -53,11 +53,11 @@ void main() {
     expect(_location(tester), Routes.login);
   });
 
-  testWidgets('로그인(임시)의 "홈으로 (임시)" → 하단 탭 5개가 있는 홈', (tester) async {
+  testWidgets('로그인의 "로그인 없이 홈으로 (개발용)" → 하단 탭 5개가 있는 홈', (tester) async {
     await tester.pumpWidget(const BazaarApp(initialLocation: Routes.login));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('홈으로 (임시)'));
+    await tester.tap(find.text('로그인 없이 홈으로 (개발용)'));
     await tester.pumpAndSettle();
 
     expect(find.byType(HomePage), findsOneWidget);

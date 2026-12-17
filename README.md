@@ -23,6 +23,13 @@ flutter run --dart-define=API_BASE_URL=http://192.168.0.10:3000
 
 > Android 에뮬레이터에서 내 PC 의 서버에 붙을 때는 `http://10.0.2.2:3000` 을 씁니다.
 
+### Google 로그인
+
+- 클라이언트 ID 는 `lib/core/constants/google_client_ids.dart` 에 있습니다 (iOS 는 `ios/Runner/Info.plist` 의 URL 스킴과 짝).
+- Android 는 빌드한 컴퓨터의 서명 키 SHA-1 이 Google Cloud 에 등록돼 있어야 로그인됩니다. 지금은 관리자 Mac 의 디버그 키만 등록돼 있습니다.
+- Google 로그인 앱이 "테스트" 상태라 등록된 테스트 사용자만 로그인할 수 있습니다.
+- 로그인 없이 화면을 보려면 디버그 빌드의 로그인 화면에서 **로그인 없이 홈으로 (개발용)** 을 누릅니다. 로그인이 필요한 API 는 401 이라 불러오기 오류가 보입니다.
+
 ## 검사 · 테스트 (PR 올리기 전에 모두 통과해야 합니다)
 
 ```bash
@@ -50,7 +57,8 @@ lib/
     constants/         앱 전체 고정 값
     utils/             작은 도우미 함수
   data/
-    api/               ApiClient (http, 서버 주소 · JSON · 에러 처리)
+    api/               ApiClient (http, 서버 주소 · JSON · 에러 처리 · 토큰 붙이기 · 만료 시 갱신)
+    auth/              로그인 토큰 (AuthSession · 보안 저장소) · Google 로그인
     models/            서버 데이터 클래스 (fromJson / toJson)
     repositories/      ApiClient → model 로 바꿔 주는 저장소
   state/               provider 의 ChangeNotifier 상태
@@ -61,7 +69,7 @@ lib/
       feedback/        빈 상태 · 토스트 · 다이얼로그 · 바텀시트 (feedback.dart 하나만 import)
     pages/             화면 1개 = 폴더 1개
       onboarding/      온보딩 1페이지 (+ widgets/page_indicator.dart)
-      login/           로그인 (임시)
+      login/           로그인 (Google)
       shell/           하단 탭 5개 틀 (MainShell)
       home/ booths/ pay/ map/ my/   탭 화면 (임시)
       dev/             입력 · 피드백 카탈로그 (디버그 빌드에서만 /dev/input-feedback)
@@ -76,6 +84,8 @@ assets/fonts/          Pretendard 폰트 + 라이선스 (OFL.txt)
 
 - 경로는 `core/router/routes.dart` 의 상수로만 씁니다: `context.go(Routes.login)`
 - 앱은 `/onboarding` 에서 시작 → `/login` → 하단 탭(`/home` `/booths` `/pay` `/map` `/my`)
+  - 저장된 로그인이 있으면 온보딩 대신 바로 `/home` 으로 갑니다.
+  - 로그인이 끝나면(토큰 갱신 거절 · 로그아웃) `/login` 으로 갑니다.
 - 버튼은 직접 만들지 말고 `AppButton` 을 씁니다.
 
 ```dart

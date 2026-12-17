@@ -35,6 +35,9 @@ abstract final class Routes {
 
   static String boothDetail(String boothId) => '$booths/$boothId';
 
+  /// 개발용 화면 경로의 앞부분 (디버그 빌드에서만 등록됩니다)
+  static const String devPrefix = '/dev/';
+
   /// 버튼 카탈로그 (디버그 빌드에서만 등록됩니다)
   static const String devButtons = '/dev/buttons';
   static const String devBasics = '/dev/basics';

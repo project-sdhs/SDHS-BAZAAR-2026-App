@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bazaar_app/data/auth/google_login.dart';
 import 'package:bazaar_app/data/models/auth_tokens.dart';
 import 'package:http/http.dart' as http;
 
@@ -49,3 +50,23 @@ http.Response errorResponse(int status, String code, [String message = '']) =>
       'message': message,
       'requestId': 'req-1',
     }, status);
+
+/// 정해 둔 ID 토큰(또는 오류)을 돌려주는 Google 로그인 (테스트용). 부른 횟수는 [calls].
+class FakeGoogleLogin implements GoogleLogin {
+  FakeGoogleLogin({this.idTokenValue = 'google-id-token', this.error});
+
+  /// 돌려줄 ID 토큰. null 이면 사용자가 창을 닫은 것.
+  final String? idTokenValue;
+
+  /// 주면 이 예외를 던집니다.
+  final Object? error;
+
+  int calls = 0;
+
+  @override
+  Future<String?> idToken() async {
+    calls++;
+    if (error case final error?) throw error;
+    return idTokenValue;
+  }
+}
