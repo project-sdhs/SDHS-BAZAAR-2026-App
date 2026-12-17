@@ -58,6 +58,9 @@ class MapPage extends StatefulWidget {
 
 class _MapPageState extends State<MapPage> {
   late int? _selectedBoothId = widget.initialSelectedBoothId;
+
+  /// 부스를 고를 때마다 1씩 늘립니다. 같은 부스를 다시 골라도 바텀시트가 알 수 있게 넘깁니다.
+  int _selectionCount = 0;
   String _query = '';
   int? _grade;
 
@@ -110,8 +113,10 @@ class _MapPageState extends State<MapPage> {
     ];
   }
 
-  void _selectBooth(MapMarker booth) =>
-      setState(() => _selectedBoothId = booth.boothId);
+  void _selectBooth(MapMarker booth) => setState(() {
+    _selectedBoothId = booth.boothId;
+    _selectionCount++;
+  });
 
   Future<void> _showClusterBooths(List<MapMarker> booths) async {
     final booth = await MapClusterSheet.show(context, booths);
@@ -193,6 +198,7 @@ class _MapPageState extends State<MapPage> {
               markers: markers,
               booths: _booths,
               selectedBoothId: _selectedBoothId,
+              selectionCount: _selectionCount,
               imageUrlOf: _imageUrl,
               onBoothTap: _openBooth,
             ),

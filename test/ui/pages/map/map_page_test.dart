@@ -73,6 +73,10 @@ Future<void> _pumpMap(
 Finder _boothFinder(String name) =>
     find.ancestor(of: find.text(name), matching: find.byType(BoothMarker));
 
+/// 지도 마커 안의 부스 이름. 같은 이름이 바텀시트 카드에도 나와서 범위를 마커로 좁힙니다.
+Finder _markerText(String name) =>
+    find.descendant(of: find.byType(BoothMarker), matching: find.text(name));
+
 BoothMarker _booth(WidgetTester tester, String name) =>
     tester.widget(_boothFinder(name));
 
@@ -117,8 +121,8 @@ void main() {
     await _pumpMap(tester);
 
     expect(find.byType(BoothMarker), findsNWidgets(2));
-    expect(find.text('2-3 타코야끼'), findsOneWidget);
-    expect(find.text('3-1 로제떡볶이'), findsOneWidget);
+    expect(_markerText('2-3 타코야끼'), findsOneWidget);
+    expect(_markerText('3-1 로제떡볶이'), findsOneWidget);
     expect(find.byType(ClusterMarker), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
   });
@@ -164,7 +168,7 @@ void main() {
     expect(_booth(tester, '2-3 타코야끼').selected, isTrue);
     expect(_booth(tester, '3-1 로제떡볶이').selected, isFalse);
 
-    await tester.tap(find.text('3-1 로제떡볶이'));
+    await tester.tap(_markerText('3-1 로제떡볶이'));
     await tester.pump();
 
     expect(_booth(tester, '2-3 타코야끼').selected, isFalse);
@@ -181,7 +185,7 @@ void main() {
       BoothMarker.selectedHeight + BoothMarker.selectedTailSize.height,
     );
 
-    await tester.tap(find.text('3-1 로제떡볶이'));
+    await tester.tap(_markerText('3-1 로제떡볶이'));
     await tester.pump();
 
     expect(find.byIcon(Icons.bakery_dining), findsNothing);
@@ -257,6 +261,6 @@ void main() {
       find.widgetWithText(AppNotice, MapPage.fallbackMessage),
       findsOneWidget,
     );
-    expect(find.text('2-3 타코야끼'), findsOneWidget);
+    expect(_markerText('2-3 타코야끼'), findsOneWidget);
   });
 }
