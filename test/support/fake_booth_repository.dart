@@ -9,6 +9,7 @@ class FakeBoothRepository extends BoothRepository {
     Future<List<PopularBooth>> Function()? popular,
     Future<List<Booth>> Function(String sort, String? query)? booths,
     this.openCount,
+    this.popularResponse,
   }) : _popular = popular ?? (() async => const []),
        _booths = booths ?? ((sort, query) async => const []),
        super(ApiClient());
@@ -16,6 +17,7 @@ class FakeBoothRepository extends BoothRepository {
   final Future<List<PopularBooth>> Function() _popular;
   final Future<List<Booth>> Function(String sort, String? query) _booths;
   final Future<int> Function()? openCount;
+  final Future<PopularBoothsResult> Function()? popularResponse;
 
   @override
   Future<int> openBoothCount() async {
@@ -24,7 +26,14 @@ class FakeBoothRepository extends BoothRepository {
   }
 
   @override
-  Future<List<PopularBooth>> popularBooths() => _popular();
+  Future<PopularBoothsResult> popularBooths() async {
+    if (popularResponse != null) return popularResponse!();
+    // 테스트 전용 고정값. 실제 응답에서는 서버의 baseTime을 파싱합니다.
+    return PopularBoothsResult(
+      baseTime: DateTime.utc(2026, 1, 1),
+      items: await _popular(),
+    );
+  }
 
   @override
   Future<List<Booth>> booths({String sort = 'grade', String? query}) =>

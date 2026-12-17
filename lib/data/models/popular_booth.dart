@@ -22,3 +22,14 @@ class PopularBooth {
   /// 주문(결제) 수
   final int paymentCount;
 }
+
+/// 인기 부스 목록과 동일 응답의 통계 기준 시각입니다.
+class PopularBoothsResult {
+  PopularBoothsResult({
+    required this.baseTime,
+    required List<PopularBooth> items,
+  }) : items = List.unmodifiable(items);
+
+  final DateTime baseTime;
+  final List<PopularBooth> items;
+}
