@@ -26,6 +26,10 @@ dependencies:
   # [리뷰 4] 공유 버튼은 콜백만 받습니다. 실제 공유 패키지는 부스 상세 구현 시 추가합니다.
   # QR 스캔 (lib/ui/pages/pay)
   mobile_scanner: ^7.5.0
+  # Google 로그인 (lib/data/auth/google_login.dart). 7.x 는 initialize · authenticate API 입니다.
+  google_sign_in: ^7.2.0
+  # 로그인 토큰 보안 저장 (lib/data/auth/token_storage.dart, iOS 키체인 · Android 키스토어)
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:

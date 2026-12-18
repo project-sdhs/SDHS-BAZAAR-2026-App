@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../auth/auth_session.dart';
+
 /// 서버와 통신하는 기본 클라이언트.
 ///
 /// 서버 주소는 실행할 때 `--dart-define` 으로 바꿀 수 있습니다.
@@ -12,11 +14,18 @@ import 'package:http/http.dart' as http;
 /// 값을 안 주면 `http://localhost:3000` 을 씁니다.
 ///
 /// 화면에서 직접 쓰지 말고 `data/repositories` 의 저장소 클래스에서 씁니다.
+///
+/// [auth] 를 주면 로그인 토큰을 다룹니다.
+/// - 모든 요청에 `Authorization: Bearer <Access 토큰>` 을 붙입니다 (로그인 전이면 안 붙임).
+/// - 401 `TOKEN_EXPIRED` 면 토큰을 한 번 갱신하고 같은 요청을 한 번만 다시 보냅니다.
+/// - 그 밖의 401 이나 갱신이 거절되면 토큰을 지우고 [SessionExpiredException] 을 던집니다.
+///   앱은 로그인 화면으로 가므로 화면에서 따로 처리하지 않아도 됩니다.
 class ApiClient {
   ApiClient({
     http.Client? httpClient,
     String? baseUrl,
     this.timeout = defaultTimeout,
+    this.auth,
   }) : _http = httpClient ?? http.Client(),
        baseUrl = _trimTrailingSlash(baseUrl ?? defaultBaseUrl);
 
@@ -29,9 +38,15 @@ class ApiClient {
   /// 응답을 기다리는 최대 시간. 넘으면 [ApiTimeoutException] 을 던집니다.
   static const Duration defaultTimeout = Duration(seconds: 15);
 
+  /// 서버가 Access 토큰 만료에 주는 401 코드
+  static const String tokenExpiredCode = 'TOKEN_EXPIRED';
+
   final http.Client _http;
   final String baseUrl;
   final Duration timeout;
+
+  /// 로그인 토큰. null 이면 토큰 없이 보냅니다 (`/auth/refresh` 처럼).
+  final AuthSession? auth;
 
   static const Map<String, String> _jsonHeaders = {
     'Content-Type': 'application/json',
@@ -68,7 +83,10 @@ class ApiClient {
     String path, {
     Map<String, String>? query,
     Map<String, String>? headers,
-  }) => _send(() => _http.get(uri(path, query), headers: _headers(headers)));
+  }) => _send(
+    (headers) => _http.get(uri(path, query), headers: headers),
+    headers,
+  );
 
   /// [postJson] 과 같지만 상태 코드도 함께 돌려줍니다 (예: 201 새로 만듦 / 200 이미 있음).
   Future<ApiResponse> postResponse(
@@ -76,22 +94,53 @@ class ApiClient {
     Object? body,
     Map<String, String>? headers,
   }) => _send(
-    () => _http.post(
+    (headers) => _http.post(
       uri(path),
-      headers: _headers(headers),
+      headers: headers,
       body: body == null ? null : jsonEncode(body),
     ),
+    headers,
   );
 
   void close() => _http.close();
 
-  Map<String, String> _headers(Map<String, String>? extra) => {
+  Map<String, String> _headers(Map<String, String>? extra, String? token) => {
     ..._jsonHeaders,
-    // TODO(auth): 로그인을 붙이면 여기서 `Authorization: Bearer <Access 토큰>` 을 넣습니다.
+    if (token != null) 'Authorization': 'Bearer $token',
     ...?extra,
   };
 
-  Future<ApiResponse> _send(Future<http.Response> Function() request) async {
+  /// [request] 를 보내고, 로그인 토큰이 만료됐으면 한 번 갱신해서 다시 보냅니다.
+  Future<ApiResponse> _send(
+    Future<http.Response> Function(Map<String, String> headers) request,
+    Map<String, String>? extra,
+  ) async {
+    final session = auth;
+    final token = await session?.accessToken();
+    try {
+      return await _sendOnce(() => request(_headers(extra, token)));
+    } on ApiException catch (error) {
+      if (session == null || token == null || error.statusCode != 401) rethrow;
+      if (error.code != tokenExpiredCode) {
+        // 만료가 아닌 401: 이 토큰은 더 쓸 수 없어요 (위조 · 탈퇴한 계정 등).
+        await session.expire(token);
+        throw SessionExpiredException.from(error);
+      }
+      // Access 토큰 만료: 한 번 갱신하고 같은 요청을 한 번만 다시 보냅니다.
+      final fresh = await session.refresh(token);
+      try {
+        return await _sendOnce(() => request(_headers(extra, fresh)));
+      } on ApiException catch (retryError) {
+        if (retryError.statusCode != 401) rethrow;
+        await session.expire(fresh);
+        throw SessionExpiredException.from(retryError);
+      }
+    }
+  }
+
+  Future<ApiResponse> _sendOnce(
+    Future<http.Response> Function() request,
+  ) async {
     final http.Response response;
     try {
       response = await request().timeout(timeout);
@@ -187,6 +236,29 @@ class ApiException implements Exception {
 
   @override
   String toString() => 'ApiException($statusCode, $code): $message';
+}
+
+/// 로그인이 끝나서 다시 로그인해야 할 때 (Refresh 토큰 거절 · 만료가 아닌 401).
+///
+/// 이 예외를 던지기 전에 기기의 토큰은 이미 지웠고, 앱은 로그인 화면으로 갑니다.
+/// [ApiException] 이라서 기존 에러 처리(메시지 보여 주기)에 그대로 걸립니다.
+class SessionExpiredException extends ApiException {
+  const SessionExpiredException({
+    super.code = 'UNAUTHORIZED',
+    super.message = '로그인이 만료됐어요. 다시 로그인해 주세요.',
+    super.details,
+  }) : super(statusCode: 401);
+
+  /// 서버의 401 응답(코드 · 메시지)을 그대로 담습니다.
+  factory SessionExpiredException.from(ApiException error) =>
+      SessionExpiredException(
+        code: error.code,
+        message: error.message,
+        details: error.details,
+      );
+
+  @override
+  String toString() => 'SessionExpiredException($code): $message';
 }
 
 /// 서버 응답을 받지 못했을 때 (연결 실패 · 끊김 · 시간 초과).
