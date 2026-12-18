@@ -22,6 +22,12 @@ class BoothRepository {
     return items.map((item) => Booth.fromJson(item)).toList();
   }
 
+  /// 홈 특별 부스. 서버의 관리자 지정 featuredOrder 순서를 유지합니다.
+  Future<List<Booth>> featuredBooths() async {
+    final body = await _api.getJson('/booths/featured');
+    return _items(body, '특별 부스').map(Booth.fromJson).toList();
+  }
+
   /// 열린 부스 전체 목록의 개수. 별도의 개수 API는 사용하지 않습니다.
   Future<int> openBoothCount() async =>
       (await _boothItems({'status': 'open'})).length;

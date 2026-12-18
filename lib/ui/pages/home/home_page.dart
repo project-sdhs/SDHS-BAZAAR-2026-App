@@ -7,6 +7,7 @@ import '../../../data/repositories/booth_repository.dart';
 import 'home_busy_booths_section.dart';
 import 'home_intro.dart';
 import 'home_search_bar.dart';
+import 'home_special_booth_section.dart';
 import 'home_top_bar.dart';
 
 class HomePage extends StatefulWidget {
@@ -19,6 +20,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   late Future<int> _openBoothCount;
   late Future<_BusyBoothsData> _busyBooths;
+  late Future<List<HomeSpecialBoothItem>> _specialBooths;
 
   @override
   void initState() {
@@ -26,7 +28,30 @@ class _HomePageState extends State<HomePage> {
     final repository = context.read<BoothRepository>();
     _openBoothCount = repository.openBoothCount();
     final booths = repository.booths();
+    _specialBooths = _loadSpecialBooths(repository);
     _busyBooths = _loadBusyBooths(repository, booths);
+  }
+
+  Future<List<HomeSpecialBoothItem>> _loadSpecialBooths(
+    BoothRepository repository,
+  ) async {
+    final booths = await repository.featuredBooths();
+
+    return [
+      for (final booth in booths)
+        HomeSpecialBoothItem(
+          boothId: booth.id,
+          name: booth.name,
+          category: booth.category,
+          locationLabel: booth.locationLabel,
+          minPrice: booth.minPrice,
+          menuCount: booth.menuCount,
+          thumbnail: switch (repository.imageUrl(booth.imageUrl)) {
+            final String url => NetworkImage(url),
+            null => null,
+          },
+        ),
+    ];
   }
 
   Future<_BusyBoothsData> _loadBusyBooths(
@@ -69,15 +94,17 @@ class _HomePageState extends State<HomePage> {
     final repository = context.read<BoothRepository>();
     final openBoothCount = repository.openBoothCount();
     final booths = repository.booths();
+    final specialBooths = _loadSpecialBooths(repository);
     final busyBooths = _loadBusyBooths(repository, booths);
 
     setState(() {
       _openBoothCount = openBoothCount;
+      _specialBooths = specialBooths;
       _busyBooths = busyBooths;
     });
 
     try {
-      await Future.wait<Object>([openBoothCount, busyBooths]);
+      await Future.wait<Object>([openBoothCount, specialBooths, busyBooths]);
     } catch (_) {
       // 각 위젯에서 요청 오류를 표시합니다.
     }
@@ -121,6 +148,26 @@ class _HomePageState extends State<HomePage> {
                               : snapshot.hasError
                               ? '인기 부스를 불러오지 못했어요'
                               : null,
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 28),
+                    FutureBuilder<List<HomeSpecialBoothItem>>(
+                      future: _specialBooths,
+                      builder: (context, snapshot) {
+                        final loading =
+                            snapshot.connectionState != ConnectionState.done;
+                        final failed = !loading && snapshot.hasError;
+                        return HomeSpecialBoothsSection(
+                          booths: !loading && !failed
+                              ? snapshot.data ?? const <HomeSpecialBoothItem>[]
+                              : const [],
+                          statusMessage: loading
+                              ? '특별 부스를 불러오는 중이에요'
+                              : failed
+                              ? '특별 부스를 불러오지 못했어요'
+                              : null,
+                          onRetry: failed ? _refresh : null,
                         );
                       },
                     ),
