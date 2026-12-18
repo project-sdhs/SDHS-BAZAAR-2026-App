@@ -56,12 +56,17 @@ BoothRepository repository(Future<http.Response> Function() load) =>
           if (request.url.path == '/booths/popular') {
             return json({'baseTime': '2026-12-17T03:37:00Z', 'items': []});
           }
+          if (request.url.path == '/booths/featured') {
+            expect(request.method, 'GET');
+            expect(request.url.queryParameters, isEmpty);
+            return load();
+          }
           expect(request.url.path, '/booths');
           if (request.url.queryParameters['status'] == 'open') {
             return json({'items': []});
           }
           expect(request.url.queryParameters['sort'], 'grade');
-          return load();
+          return json({'items': data()});
         }),
       ),
     );
@@ -80,7 +85,9 @@ Finder textInSection(String text) =>
     find.descendant(of: sectionFinder, matching: find.text(text));
 
 void main() {
-  testWidgets('서버 전체 목록에서 special만 표시하고 ID·메뉴 수·가격·위치를 전달한다', (tester) async {
+  testWidgets('전체 목록과 다른 featured 응답 순서를 유지하고 ID·메뉴 수·가격·위치를 전달한다', (
+    tester,
+  ) async {
     final response = Completer<http.Response>();
     var requests = 0;
     final repo = repository(() {
@@ -90,13 +97,17 @@ void main() {
     addTearDown(repo.close);
     await mount(tester, repo);
     expect(textInSection('특별 부스를 불러오는 중이에요'), findsOneWidget);
-    response.complete(json({'items': data()}));
+    response.complete(
+      json({
+        'items': [data()[2], data()[1]],
+      }),
+    );
     await tester.pumpAndSettle();
     final section = tester.widget<HomeSpecialBoothsSection>(sectionFinder);
-    expect(section.booths.map((b) => b.boothId), [101, 102]);
-    expect(section.booths.first.menuCount, 9);
-    expect(section.booths.first.minPrice, 2000);
-    expect(section.booths.first.locationLabel, '본관 1층 로비');
+    expect(section.booths.map((b) => b.boothId), [102, 101]);
+    expect(section.booths.last.menuCount, 9);
+    expect(section.booths.last.minPrice, 2000);
+    expect(section.booths.last.locationLabel, '본관 1층 로비');
     expect(textInSection('일반 떡볶이'), findsNothing);
     expect(
       find.descendant(of: sectionFinder, matching: find.byType(BoothView)),
@@ -114,7 +125,7 @@ void main() {
         'items': data(
           menuCount: requests == 2 ? 9 : 12,
           price: requests == 2 ? 2000 : 2500,
-        ),
+        ).skip(1).toList().reversed.toList(),
       });
     });
     addTearDown(repo.close);
@@ -126,17 +137,14 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, 350));
     await tester.pumpAndSettle();
     final section = tester.widget<HomeSpecialBoothsSection>(sectionFinder);
-    expect(section.booths.first.menuCount, 12);
-    expect(section.booths.first.minPrice, 2500);
+    expect(section.booths.last.menuCount, 12);
+    expect(section.booths.last.minPrice, 2500);
+    expect(section.booths.map((b) => b.boothId), [102, 101]);
     expect(requests, 3);
   });
 
   testWidgets('특별 부스가 없으면 서버의 일반 부스를 대신 표시하지 않는다', (tester) async {
-    final repo = repository(
-      () async => json({
-        'items': [data().first],
-      }),
-    );
+    final repo = repository(() async => json({'items': []}));
     addTearDown(repo.close);
     await mount(tester, repo);
     expect(textInSection('아직 등록된 특별 부스가 없어요'), findsOneWidget);

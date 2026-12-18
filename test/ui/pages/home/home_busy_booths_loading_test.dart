@@ -63,6 +63,9 @@ BoothRepository repository(
       baseUrl: 'http://test',
       httpClient: MockClient((request) async {
         if (request.url.path == '/booths/popular') return loadPopular();
+        if (request.url.path == '/booths/featured') {
+          return jsonResponse({'items': []});
+        }
         expect(request.url.path, '/booths');
         if (request.url.queryParameters['status'] != 'open') onDetails?.call();
         return jsonResponse({'items': details});

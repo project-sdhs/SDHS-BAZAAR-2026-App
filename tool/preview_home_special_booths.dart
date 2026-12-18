@@ -65,6 +65,10 @@ class PreviewSpecialBoothRepository extends BoothRepository {
           .toList();
 
   @override
+  Future<List<Booth>> featuredBooths() async =>
+      previewBooths.where((booth) => booth.type == BoothType.special).toList();
+
+  @override
   Future<int> openBoothCount() async => previewBooths.length;
 
   @override

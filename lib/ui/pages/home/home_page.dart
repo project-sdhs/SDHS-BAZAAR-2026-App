@@ -28,31 +28,29 @@ class _HomePageState extends State<HomePage> {
     final repository = context.read<BoothRepository>();
     _openBoothCount = repository.openBoothCount();
     final booths = repository.booths();
-    _specialBooths = _loadSpecialBooths(repository, booths);
+    _specialBooths = _loadSpecialBooths(repository);
     _busyBooths = _loadBusyBooths(repository, booths);
   }
 
   Future<List<HomeSpecialBoothItem>> _loadSpecialBooths(
     BoothRepository repository,
-    Future<List<Booth>> request,
   ) async {
-    final booths = await request;
+    final booths = await repository.featuredBooths();
 
     return [
       for (final booth in booths)
-        if (booth.type == BoothType.special)
-          HomeSpecialBoothItem(
-            boothId: booth.id,
-            name: booth.name,
-            category: booth.category,
-            locationLabel: booth.locationLabel,
-            minPrice: booth.minPrice,
-            menuCount: booth.menuCount,
-            thumbnail: switch (repository.imageUrl(booth.imageUrl)) {
-              final String url => NetworkImage(url),
-              null => null,
-            },
-          ),
+        HomeSpecialBoothItem(
+          boothId: booth.id,
+          name: booth.name,
+          category: booth.category,
+          locationLabel: booth.locationLabel,
+          minPrice: booth.minPrice,
+          menuCount: booth.menuCount,
+          thumbnail: switch (repository.imageUrl(booth.imageUrl)) {
+            final String url => NetworkImage(url),
+            null => null,
+          },
+        ),
     ];
   }
 
@@ -96,7 +94,7 @@ class _HomePageState extends State<HomePage> {
     final repository = context.read<BoothRepository>();
     final openBoothCount = repository.openBoothCount();
     final booths = repository.booths();
-    final specialBooths = _loadSpecialBooths(repository, booths);
+    final specialBooths = _loadSpecialBooths(repository);
     final busyBooths = _loadBusyBooths(repository, booths);
 
     setState(() {
