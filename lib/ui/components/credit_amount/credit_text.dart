@@ -37,10 +37,16 @@ class AppCreditText extends StatelessWidget {
 
   static int _parse(String digits) => int.parse(digits.replaceAll(',', ''));
 
-  @override
-  Widget build(BuildContext context) {
-    final effective = DefaultTextStyle.of(context).style.merge(style);
-    final fontSize = effective.fontSize ?? 14;
+  /// [text] 를 글자 조각과 코인 이미지 조각으로 나눕니다. 금액은 쉼표를 붙인 숫자 + 코인입니다.
+  ///
+  /// [style] 은 각 조각에 붙는 글자 모양(굵게 등), [fontSize] 는 코인 크기 기준입니다.
+  /// 마크다운처럼 한 문단 안에서 글자 모양이 바뀌는 곳에서도 금액 표기를 맞추려고 따로 둡니다.
+  static List<InlineSpan> spans(
+    String text, {
+    required double fontSize,
+    TextStyle? style,
+    Widget? coin,
+  }) {
     final coinSize = fontSize * 0.82;
     final gap = fontSize * 0.14;
 
@@ -48,9 +54,13 @@ class AppCreditText extends StatelessWidget {
     var start = 0;
     for (final match in amountPattern.allMatches(text)) {
       if (match.start > start) {
-        spans.add(TextSpan(text: text.substring(start, match.start)));
+        spans.add(
+          TextSpan(text: text.substring(start, match.start), style: style),
+        );
       }
-      spans.add(TextSpan(text: AppCreditAmount.format(_parse(match[1]!))));
+      spans.add(
+        TextSpan(text: AppCreditAmount.format(_parse(match[1]!)), style: style),
+      );
       spans.add(
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,
@@ -65,7 +75,20 @@ class AppCreditText extends StatelessWidget {
       );
       start = match.end;
     }
-    if (start < text.length) spans.add(TextSpan(text: text.substring(start)));
+    if (start < text.length) {
+      spans.add(TextSpan(text: text.substring(start), style: style));
+    }
+    return spans;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final effective = DefaultTextStyle.of(context).style.merge(style);
+    final spans = AppCreditText.spans(
+      text,
+      fontSize: effective.fontSize ?? 14,
+      coin: coin,
+    );
 
     return Semantics(
       label: semanticsLabel(text),

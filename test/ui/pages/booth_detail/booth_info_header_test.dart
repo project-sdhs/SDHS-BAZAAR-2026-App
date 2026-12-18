@@ -71,11 +71,7 @@ void main() {
       'location': '신관 2층 복도',
       'openHours': '10:00–15:00',
       'imageUrl': 'https://example.com/a.png',
-      'intro': {
-        'title': '즉석에서 굽는 타코야끼',
-        'body': '직접 준비했습니다.',
-        'notes': ['포장 용기는 유료예요'],
-      },
+      'description': '### 즉석에서 굽는 타코야끼\n\n직접 준비했습니다.\n\n- 포장 용기는 유료예요',
       'menus': [
         {
           'id': 1,
@@ -93,8 +89,23 @@ void main() {
     };
     final booth = BoothDetail.fromJson(json);
     expect(booth.imageUrl, 'https://example.com/a.png');
-    expect(booth.intro?.notes, ['포장 용기는 유료예요']);
+    expect(booth.description, startsWith('### 즉석에서 굽는 타코야끼'));
     expect(booth.menus.single.onSale, isFalse);
     expect(booth.toJson(), json);
+  });
+
+  test('소개 글이 없거나 비어 있으면 description 은 null', () {
+    Map<String, dynamic> json(Object? description) => {
+      'id': 'b1',
+      'name': '2-3 타코야끼',
+      'className': '2학년 3반',
+      'isOpen': true,
+      'location': '신관 2층 복도',
+      'openHours': '10:00–15:00',
+      'description': description,
+    };
+    expect(BoothDetail.fromJson(json(null)).description, isNull);
+    expect(BoothDetail.fromJson(json('  \n ')).description, isNull);
+    expect(BoothDetail.fromJson(json(' 소개 ')).description, '소개');
   });
 }
