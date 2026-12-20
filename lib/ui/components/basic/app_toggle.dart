@@ -9,11 +9,13 @@ class AppToggle extends StatelessWidget {
     required this.value,
     required this.onChanged,
     required this.label,
+    this.inactiveTrackColor,
   });
 
   final bool value;
   final ValueChanged<bool>? onChanged;
   final String label;
+  final Color? inactiveTrackColor;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -22,6 +24,7 @@ class AppToggle extends StatelessWidget {
       value: value,
       onChanged: onChanged,
       activeTrackColor: AppColors.primary,
+      inactiveTrackColor: inactiveTrackColor,
     ),
   );
 }
