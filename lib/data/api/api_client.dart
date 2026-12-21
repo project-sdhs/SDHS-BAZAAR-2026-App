@@ -63,6 +63,19 @@ class ApiClient {
     Map<String, String>? headers,
   }) async => (await postResponse(path, body: body, headers: headers)).body;
 
+  /// 운영 메뉴 등의 부분 수정 요청. POST와 같은 오류/시간 초과 처리를 사용합니다.
+  Future<Object?> patchJson(
+    String path, {
+    Object? body,
+    Map<String, String>? headers,
+  }) async => (await _send(
+    () => _http.patch(
+      uri(path),
+      headers: _headers(headers),
+      body: body == null ? null : jsonEncode(body),
+    ),
+  )).body;
+
   /// [getJson] 과 같지만 상태 코드도 함께 돌려줍니다.
   Future<ApiResponse> getResponse(
     String path, {

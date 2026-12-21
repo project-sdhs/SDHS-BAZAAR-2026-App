@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
+import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../data/dummy/map_locations_dummy.dart';
 import '../../../data/dummy/map_markers_dummy.dart';
+import '../../../data/models/booth.dart';
 import '../../../data/models/map_floor.dart';
 import '../../../data/models/map_floor_index.dart';
 import '../../../data/models/map_marker.dart';
+import '../../../data/repositories/booth_repository.dart';
 import '../../components/feedback/app_notice.dart';
 import 'widgets/campus_3d_map_layer.dart';
 import 'widgets/campus_map_layer.dart';
+import 'widgets/map_booth_sheet.dart';
 import 'widgets/map_cluster_sheet.dart';
 import 'widgets/map_floor_selector.dart';
 import 'widgets/map_grade_chips.dart';
@@ -23,6 +29,8 @@ class MapPage extends StatefulWidget {
     this.initialSelectedBoothId,
     this.use3DMap,
     this.mapAsset = Campus3DMapLayer.defaultMapAsset,
+    this.loadBooths,
+    this.imageUrlOf,
   });
 
   /// null 이면 더미 마커를 씁니다 (서버 SRV-24 연동 전).
@@ -40,6 +48,13 @@ class MapPage extends StatefulWidget {
   /// 3D 지도 데이터 파일.
   final String mapAsset;
 
+  /// 바텀시트 카드에 쓸 부스 목록 (위치 · 최소 가격 · 사진). 없으면 서버(`GET /booths`, SRV-21)에서 가져옵니다.
+  /// 못 가져오면 카드에 이름 · 분류만 보여 줍니다.
+  final Future<List<Booth>> Function()? loadBooths;
+
+  /// 부스 사진의 서버 상대 경로 → 전체 주소. 없으면 [BoothRepository.imageUrl] 을 씁니다.
+  final String? Function(String path)? imageUrlOf;
+
   static const double searchBarTop = AppSpacing.s8;
   static const double chipsTop = AppSpacing.s8;
 
@@ -54,8 +69,14 @@ class MapPage extends StatefulWidget {
 
 class _MapPageState extends State<MapPage> {
   late int? _selectedBoothId = widget.initialSelectedBoothId;
+
+  /// 부스를 고를 때마다 1씩 늘립니다. 같은 부스를 다시 골라도 바텀시트가 알 수 있게 넘깁니다.
+  int _selectionCount = 0;
   String _query = '';
   int? _grade;
+
+  /// 부스 id → 부스 목록의 한 줄. 불러오기 전 · 실패하면 비어 있습니다.
+  Map<int, Booth> _booths = const {};
 
   /// 지금 보고 있는 층. 처음 선택할 부스가 있으면 그 부스의 층으로 엽니다.
   late MapFloor _floor = _initialFloor();
@@ -64,6 +85,35 @@ class _MapPageState extends State<MapPage> {
   bool _map3DFailed = false;
 
   List<MapMarker> get _markers => widget.markers ?? mapMarkersDummy;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBooths();
+  }
+
+  Future<void> _loadBooths() async {
+    try {
+      final load =
+          widget.loadBooths ?? () => context.read<BoothRepository>().booths();
+      final booths = await load();
+      if (!mounted) return;
+      setState(() => _booths = {for (final booth in booths) booth.id: booth});
+    } catch (error) {
+      // 카드는 마커 정보(이름 · 분류)만으로도 보여 줄 수 있어서 기록만 합니다.
+      debugPrint('[MapPage] 부스 목록을 불러오지 못했어요: $error');
+    }
+  }
+
+  String? _imageUrl(String? path) {
+    if (path == null) return null;
+    return (widget.imageUrlOf ?? context.read<BoothRepository>().imageUrl)(
+      path,
+    );
+  }
+
+  void _openBooth(MapMarker booth) =>
+      context.push(Routes.boothDetail('${booth.boothId}'));
 
   MapFloorIndex get _floorIndex => widget.floorIndex ?? mapFloorIndexDummy;
 
@@ -91,8 +141,10 @@ class _MapPageState extends State<MapPage> {
 
   void _selectFloor(MapFloor floor) => setState(() => _floor = floor);
 
-  void _selectBooth(MapMarker booth) =>
-      setState(() => _selectedBoothId = booth.boothId);
+  void _selectBooth(MapMarker booth) => setState(() {
+    _selectedBoothId = booth.boothId;
+    _selectionCount++;
+  });
 
   Future<void> _showClusterBooths(List<MapMarker> booths) async {
     final booth = await MapClusterSheet.show(context, booths);
@@ -181,6 +233,19 @@ class _MapPageState extends State<MapPage> {
                   ],
                 ),
               ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: MapBoothSheet(
+              markers: markers,
+              booths: _booths,
+              selectedBoothId: _selectedBoothId,
+              selectionCount: _selectionCount,
+              imageUrlOf: _imageUrl,
+              onBoothTap: _openBooth,
             ),
           ),
         ],

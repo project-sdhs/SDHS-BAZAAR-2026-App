@@ -9,6 +9,7 @@ class FakeBoothRepository extends BoothRepository {
     Future<List<PopularBooth>> Function()? popular,
     Future<List<Booth>> Function(String sort, String? query)? booths,
     this.openCount,
+    this.featured,
     this.popularResponse,
   }) : _popular = popular ?? (() async => const []),
        _booths = booths ?? ((sort, query) async => const []),
@@ -17,6 +18,11 @@ class FakeBoothRepository extends BoothRepository {
   final Future<List<PopularBooth>> Function() _popular;
   final Future<List<Booth>> Function(String sort, String? query) _booths;
   final Future<int> Function()? openCount;
+  final Future<List<Booth>> Function()? featured;
+
+  @override
+  Future<List<Booth>> featuredBooths() async =>
+      featured == null ? const [] : await featured!();
   final Future<PopularBoothsResult> Function()? popularResponse;
 
   @override
