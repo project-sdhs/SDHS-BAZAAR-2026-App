@@ -18,6 +18,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  Future<void>? _refreshing;
   late Future<int> _openBoothCount;
   late Future<_BusyBoothsData> _busyBooths;
   late Future<List<HomeSpecialBoothItem>> _specialBooths;
@@ -90,7 +91,13 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Future<void> _refresh() async {
+  // 당기기와 재시도가 겹쳐도 진행 중인 새로고침을 함께 기다립니다.
+  Future<void> _refresh() {
+    if (!mounted) return Future.value();
+    return _refreshing ??= _reload().whenComplete(() => _refreshing = null);
+  }
+
+  Future<void> _reload() async {
     final repository = context.read<BoothRepository>();
     final openBoothCount = repository.openBoothCount();
     final booths = repository.booths();
@@ -127,8 +134,12 @@ class _HomePageState extends State<HomePage> {
                 onRefresh: _refresh,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.only(bottom: 24),
                   children: [
-                    HomeIntro(openBoothCount: _openBoothCount),
+                    HomeIntro(
+                      openBoothCount: _openBoothCount,
+                      onRetry: _refresh,
+                    ),
                     const HomeSearchBar(),
                     FutureBuilder<_BusyBoothsData>(
                       future: _busyBooths,
@@ -140,6 +151,7 @@ class _HomePageState extends State<HomePage> {
                             : null;
                         return HomeBusyBoothsSection(
                           booths: data?.booths ?? const [],
+                          onRetry: done && snapshot.hasError ? _refresh : null,
                           referenceTime: data != null && data.booths.isNotEmpty
                               ? data.baseTime
                               : null,

@@ -19,6 +19,10 @@ abstract final class Routes {
   static const String boothPaymentsPattern = '/my/booth/:boothId/payments';
   static String boothPayments(int boothId) => '/my/booth/$boothId/payments';
 
+  /// 운영 권한이 있는 계정의 부스 메뉴 관리 (하단 탭 없이 표시).
+  static const String boothOperationPattern = '/my/booth/:boothId';
+  static String boothOperation(int boothId) => '/my/booth/$boothId';
+
   /// 크레딧 충전 (하단 탭 바 없이 전체 화면)
   static const String credit = '/credit';
 

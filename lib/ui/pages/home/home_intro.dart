@@ -4,9 +4,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../components/basic/app_skeleton.dart';
 
 class HomeIntro extends StatelessWidget {
-  const HomeIntro({super.key, required this.openBoothCount});
+  const HomeIntro({super.key, required this.openBoothCount, this.onRetry});
 
   final Future<int> openBoothCount;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +37,7 @@ class HomeIntro extends StatelessWidget {
                   ),
                 );
               }
-              return Text(
+              final title = Text(
                 snapshot.hasError
                     ? '부스 정보를 불러오지 못했어요'
                     : '오늘 열린 부스 ${snapshot.data}곳',
@@ -48,6 +49,16 @@ class HomeIntro extends StatelessWidget {
                   color: AppColors.foreground,
                 ),
               );
+              if (snapshot.hasError && onRetry != null) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    title,
+                    TextButton(onPressed: onRetry, child: const Text('다시 시도')),
+                  ],
+                );
+              }
+              return title;
             },
           ),
           const SizedBox(height: 6),
