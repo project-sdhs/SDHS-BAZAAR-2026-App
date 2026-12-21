@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'data/api/api_client.dart';
 import 'data/repositories/booth_repository.dart';
+import 'data/repositories/booth_menu_repository.dart';
 import 'data/repositories/class_repository.dart';
 import 'data/repositories/payment_repository.dart';
 import 'data/repositories/recent_search_store.dart';
@@ -20,6 +21,7 @@ class AppProviders extends StatelessWidget {
     this.boothRepository,
     this.paymentRepository,
     this.classRepository,
+    this.boothMenuRepository,
   });
 
   final Widget child;
@@ -37,10 +39,19 @@ class AppProviders extends StatelessWidget {
   /// 반 인원 서버 호출. 없으면 서버(`ApiClient`)를 부릅니다.
   final ClassRepository? classRepository;
 
+  final BoothMenuRepository? boothMenuRepository;
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        if (boothMenuRepository case final repository?)
+          Provider<BoothMenuRepository>.value(value: repository)
+        else
+          Provider<BoothMenuRepository>(
+            create: (_) => BoothMenuRepository(ApiClient()),
+            dispose: (_, repository) => repository.close(),
+          ),
         if (boothRepository case final repository?)
           Provider<BoothRepository>.value(value: repository)
         else
