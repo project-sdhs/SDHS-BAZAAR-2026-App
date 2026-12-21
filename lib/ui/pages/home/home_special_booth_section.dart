@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../components/booth_view/booth_views.dart';
+import 'home_section_feedback.dart';
 
 class HomeSpecialBoothItem {
   const HomeSpecialBoothItem({
@@ -88,7 +89,18 @@ class HomeSpecialBoothsSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.s8),
-        if (statusMessage != null || booths.isEmpty)
+        if (onRetry != null)
+          HomeSectionFeedback(
+            title: statusMessage ?? '특별 부스를 불러오지 못했어요',
+            message: '네트워크 연결을 확인하고 다시 시도해 주세요.',
+            onRetry: onRetry,
+          )
+        else if (statusMessage == null && booths.isEmpty)
+          const HomeSectionFeedback(
+            title: '아직 등록된 특별 부스가 없어요',
+            message: '특별 부스가 등록되면 여기에 표시돼요.',
+          )
+        else if (statusMessage != null)
           Padding(
             padding: _horizontalPadding,
             child: Column(
