@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:bazaar_app/data/models/credit_transaction.dart';
-import 'package:bazaar_app/data/models/payment.dart';
+import 'package:bazaar_app/data/models/booth_payment.dart';
 import 'package:bazaar_app/ui/pages/booths/my/booth_payment_list.dart';
 
 import 'package:bazaar_app/core/theme/app_theme.dart';
@@ -11,37 +10,32 @@ import 'package:bazaar_app/ui/pages/booths/my/booth_order_status_card.dart';
 // 이 데이터는 미리보기 전용입니다. 운영 화면에는 서버 확정 결제 목록을 전달합니다.
 final previewPaymentDate = DateTime.utc(2026, 12, 18, 3, 41);
 final previewPayments = [
-  _examplePayment(31, '이재원', [('타코야끼 8알', 1, 3000), ('타코야끼 4알', 1, 1800)]),
-  _examplePayment(30, '박하현', [('치즈 타코야끼 6알', 2, 3500)]),
-  _examplePayment(29, '김서연', [('타코야끼 4알', 1, 1800), ('사이다', 1, 1500)]),
-  _examplePayment(28, '최서진', [('타코야끼 8알', 1, 3000)]),
-  _examplePayment(27, '한지우', [('치즈 타코야끼 6알', 1, 3500), ('포장 용기', 1, 200)]),
+  _examplePayment(31, '이*원', 4800, [('타코야끼 8알', 1), ('타코야끼 4알', 1)]),
+  _examplePayment(30, '박*현', 7000, [('치즈 타코야끼 6알', 2)]),
+  _examplePayment(29, '김*연', 3300, [('타코야끼 4알', 1), ('사이다', 1)]),
+  _examplePayment(28, '최*진', 3000, [('타코야끼 8알', 1)]),
+  _examplePayment(27, '한*우', 3700, [('치즈 타코야끼 6알', 1), ('포장 용기', 1)]),
 ];
 
-BoothPaymentListItem _examplePayment(
+BoothPayment _examplePayment(
   int no,
-  String name,
-  List<(String, int, int)> menus,
-) {
-  return BoothPaymentListItem(
-    id: no,
-    no: no,
-    status: TransactionStatus.completed,
-    paidAt: previewPaymentDate.subtract(Duration(minutes: 31 - no)),
-    payerName: name,
-    total: menus.fold(0, (sum, menu) => sum + menu.$2 * menu.$3),
-    items: [
-      for (var i = 0; i < menus.length; i++)
-        PaymentLine(
-          menuId: i + 1,
-          name: menus[i].$1,
-          quantity: menus[i].$2,
-          unitPrice: menus[i].$3,
-          amount: menus[i].$2 * menus[i].$3,
-        ),
-    ],
-  );
-}
+  String buyerMasked,
+  int total,
+  List<(String, int)> menus,
+) => BoothPayment(
+  id: no,
+  no: no,
+  buyerMasked: buyerMasked,
+  total: total,
+  paidAt: previewPaymentDate.subtract(Duration(minutes: 31 - no)),
+  itemsSummary: menus
+      .map((menu) => menu.$2 == 1 ? menu.$1 : '${menu.$1} × ${menu.$2}')
+      .join(' · '),
+  items: [
+    for (final menu in menus)
+      BoothPaymentItem(name: menu.$1, quantity: menu.$2),
+  ],
+);
 
 void main() {
   runApp(

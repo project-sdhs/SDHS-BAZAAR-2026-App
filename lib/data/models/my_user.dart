@@ -40,7 +40,7 @@ const mockStudent = MyUser({
   'depositCode': null,
   'class': {'grade': 2, 'number': 3},
   'operatingBooths': [
-    {'id': 'booth-1', 'name': '2-3 타코야끼'},
+    {'id': 23, 'name': '2-3 타코야끼'},
   ],
 });
 const mockVisitor = MyUser({

@@ -16,6 +16,9 @@ abstract final class Routes {
   /// 반 인원 (반장 · 담임 선생님, 하단 탭 바 없이 전체 화면)
   static const String myClass = '/my/class';
 
+  static const String boothPaymentsPattern = '/my/booth/:boothId/payments';
+  static String boothPayments(int boothId) => '/my/booth/$boothId/payments';
+
   /// 크레딧 충전 (하단 탭 바 없이 전체 화면)
   static const String credit = '/credit';
 

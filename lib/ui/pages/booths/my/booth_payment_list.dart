@@ -3,82 +3,45 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/seoul_time.dart';
-import '../../../../data/models/credit_transaction.dart';
-import '../../../../data/models/payment.dart';
+import '../../../../data/models/booth_payment.dart';
 import '../../../components/credit_amount/credit_amount.dart';
 
-/// API 계약이 정해지면 서버 응답을 이 표시용 데이터로 변환합니다.
-/// no는 서버에서 차감 완료 시 확정한 부스 결제 번호이며 앱에서 다시 매기지 않습니다.
-class BoothPaymentListItem {
-  BoothPaymentListItem({
-    required this.id,
-    required this.no,
-    required this.status,
-    required this.paidAt,
-    required this.payerName,
-    required this.total,
-    required List<PaymentLine> items,
-  }) : items = List.unmodifiable(items),
-       assert(no > 0),
-       assert(total >= 0);
-
-  final int id;
-  final int no;
-  final TransactionStatus status;
-  final DateTime paidAt;
-  final String payerName;
-  final int total;
-  final List<PaymentLine> items;
-
-  String get menuLabel => items
-      .map(
-        (item) =>
-            item.quantity == 1 ? item.name : '${item.name} × ${item.quantity}',
-      )
-      .join(' · ');
-}
-
-/// 이름 전체가 화면이나 접근성 문구에 노출되지 않게 합니다.
-String maskBoothPayerName(String name) {
-  final letters = name.trim().characters.toList();
-  if (letters.isEmpty) return '이름 없음';
-  if (letters.length == 1) return '*';
-  if (letters.length == 2) return '${letters.first}*';
-  return '${letters.first}${List.filled(letters.length - 2, '*').join()}${letters.last}';
-}
-
-/// 부모 화면이 최신 데이터를 전달하면 완료된 오늘 결제만 최신순으로 다시 표시합니다.
-/// date는 UTC 등 시간대가 있는 현재 시각이며, 오늘의 경계는 서울 날짜입니다.
-/// 남은 화면 높이가 정해지도록 부모 Column에서는 Expanded 안에 넣습니다.
-/// 전체 오늘 목록을 전달받는 UI입니다. API 페이지 나누기는 계약 확정 후 연결합니다.
+/// 운영 API의 완료 결제를 서울 날짜로 골라 결제 번호 내림차순으로 표시합니다.
+/// 부모 Column에서는 Expanded 안에 넣어 목록만 스크롤되게 합니다.
 class BoothPaymentList extends StatelessWidget {
   const BoothPaymentList({
     super.key,
     required this.payments,
     required this.date,
+    this.totalCount,
+    this.useLoadedCount = true,
+    this.hasMore = false,
+    this.loadingMore = false,
+    this.nextPageError,
+    this.onLoadMore,
   });
 
-  final List<BoothPaymentListItem> payments;
+  final List<BoothPayment> payments;
   final DateTime date;
+  final int? totalCount;
+  final bool useLoadedCount;
+  final bool hasMore;
+  final bool loadingMore;
+  final String? nextPageError;
+  final VoidCallback? onLoadMore;
 
   @override
   Widget build(BuildContext context) {
     final today = seoulDay(date);
     final completed =
-        payments
-            .where(
-              (payment) =>
-                  payment.status == TransactionStatus.completed &&
-                  seoulDay(payment.paidAt) == today,
-            )
-            .toList()
+        payments.where((payment) => seoulDay(payment.paidAt) == today).toList()
           ..sort((a, b) {
-            final time = b.paidAt.compareTo(a.paidAt);
-            if (time != 0) return time;
             final number = b.no.compareTo(a.no);
             return number != 0 ? number : b.id.compareTo(a.id);
           });
 
+    final count =
+        totalCount ?? (!hasMore && useLoadedCount ? completed.length : null);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -87,7 +50,7 @@ class BoothPaymentList extends StatelessWidget {
           LayoutBuilder(
             builder: (context, constraints) {
               final title = Text(
-                '오늘 결제 ${completed.length}건',
+                count == null ? '오늘 결제' : '오늘 결제 $count건',
                 style: AppTypography.bodySmall.copyWith(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -117,35 +80,74 @@ class BoothPaymentList extends StatelessWidget {
             },
           ),
           Expanded(
-            child: completed.isEmpty
-                ? Align(
-                    alignment: Alignment.topLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 24),
-                      child: Text(
-                        '아직 완료된 결제가 없어요',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.muted,
-                        ),
+            child: ListView.separated(
+              key: const PageStorageKey('booth-payment-list'),
+              padding: EdgeInsets.zero,
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount:
+                  (completed.isEmpty ? 1 : completed.length) +
+                  (hasMore ? 1 : 0),
+              itemBuilder: (context, index) {
+                final rowCount = completed.isEmpty ? 1 : completed.length;
+                if (index == rowCount) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Column(
+                      children: [
+                        if (nextPageError != null)
+                          Text(
+                            nextPageError!,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        if (loadingMore)
+                          const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                semanticsLabel: '다음 결제를 불러오는 중',
+                              ),
+                            ),
+                          )
+                        else
+                          TextButton(
+                            onPressed: onLoadMore,
+                            child: Text(
+                              nextPageError == null ? '더 보기' : '다시 시도',
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                }
+                if (completed.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text(
+                      '아직 완료된 결제가 없어요',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.muted,
                       ),
                     ),
-                  )
-                : ListView.separated(
-                    key: const PageStorageKey('booth-payment-list'),
-                    padding: EdgeInsets.zero,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    itemCount: completed.length,
-                    itemBuilder: (context, index) => _PaymentRow(
-                      key: ValueKey('booth-payment-${completed[index].id}'),
-                      payment: completed[index],
-                      latest: index == 0,
-                    ),
-                    separatorBuilder: (context, index) => const Divider(
+                  );
+                }
+                return _PaymentRow(
+                  key: ValueKey('booth-payment-${completed[index].id}'),
+                  payment: completed[index],
+                  latest: index == 0,
+                );
+              },
+              separatorBuilder: (context, index) => index < completed.length - 1
+                  ? const Divider(
                       height: 1,
                       thickness: 1,
                       color: AppColors.surface,
-                    ),
-                  ),
+                    )
+                  : const SizedBox(height: 8),
+            ),
           ),
         ],
       ),
@@ -155,7 +157,7 @@ class BoothPaymentList extends StatelessWidget {
 
 class _PaymentRow extends StatelessWidget {
   const _PaymentRow({super.key, required this.payment, required this.latest});
-  final BoothPaymentListItem payment;
+  final BoothPayment payment;
   final bool latest;
 
   @override
@@ -172,7 +174,7 @@ class _PaymentRow extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
-          '${seoulHourMinute(payment.paidAt)} · ${maskBoothPayerName(payment.payerName)}',
+          '${seoulHourMinute(payment.paidAt)} · ${payment.buyerMasked}',
           style: AppTypography.bodySmall.copyWith(color: AppColors.muted),
         ),
         if (latest)
@@ -195,7 +197,7 @@ class _PaymentRow extends StatelessWidget {
       ],
     );
     final title = Text(
-      payment.menuLabel,
+      payment.itemsSummary,
       style: AppTypography.body.copyWith(
         fontWeight: FontWeight.w600,
         color: AppColors.foreground,
