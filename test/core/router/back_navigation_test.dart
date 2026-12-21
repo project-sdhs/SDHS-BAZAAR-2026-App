@@ -17,7 +17,8 @@ Future<void> openLogin(WidgetTester tester) async {
 
 Future<void> openHome(WidgetTester tester) async {
   await openLogin(tester);
-  await tester.tap(find.text('홈으로 (임시)'));
+  // 디버그 빌드의 "로그인 없이 홈으로" 도 로그인 성공과 같은 context.go(Routes.home) 입니다.
+  await tester.tap(find.text('로그인 없이 홈으로 (개발용)'));
   await tester.pumpAndSettle();
   expect(find.byType(HomePage), findsOneWidget);
 }
@@ -37,7 +38,7 @@ void main() {
   testWidgets('상단 뒤로 버튼: 로그인에서 온보딩으로 복귀', (tester) async {
     await openLogin(tester);
     expect(find.text('로그인'), findsOneWidget);
-    expect(find.text('준비 중'), findsOneWidget);
+    expect(find.text('바자회 크레딧을 쓰려면 로그인해 주세요'), findsOneWidget);
     expect(find.text('얼마를 충전할까요?'), findsNothing);
     await tester.tap(find.byTooltip('뒤로가기'));
     await tester.pumpAndSettle();

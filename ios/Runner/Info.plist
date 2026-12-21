@@ -24,6 +24,18 @@
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- Google 로그인: iOS 클라이언트 ID 를 거꾸로 쓴 값 (lib/core/constants/google_client_ids.dart) -->
+				<string>com.googleusercontent.apps.987239212536-82j9eh78a8abb6hjt48hgo3h62ha6m51</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>

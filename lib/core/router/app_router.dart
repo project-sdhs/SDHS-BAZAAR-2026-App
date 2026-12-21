@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 // [뒤로 이동 추가] iOS 가장자리 스와이프를 지원하는 기본 페이지입니다.
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../data/auth/auth_session.dart';
 import '../../ui/pages/booth_detail/booth_detail_page.dart';
 import '../../ui/pages/booths/booth_search_page.dart';
 import '../../ui/pages/booths/booths_page.dart';
@@ -31,9 +34,16 @@ import 'routes.dart';
 /// 1. `routes.dart` 에 경로 상수를 추가하고
 /// 2. 아래 `routes` 목록에 `GoRoute` 를 추가합니다.
 ///    하단 탭 안에 들어가는 화면이면 해당 탭의 `StatefulShellBranch` 안에 넣습니다.
-GoRouter createAppRouter({String? initialLocation}) {
+///
+/// [auth] 를 주면 로그인 상태에 따라 화면을 옮깁니다 ([_authRedirect]).
+/// 테스트에서 로그인과 상관없는 화면만 볼 때는 넘기지 않아도 됩니다.
+GoRouter createAppRouter({String? initialLocation, AuthSession? auth}) {
   return GoRouter(
     initialLocation: initialLocation ?? Routes.onboarding,
+    refreshListenable: auth,
+    redirect: auth == null
+        ? null
+        : (context, state) => _authRedirect(auth, state.uri.path),
     routes: [
       GoRoute(
         path: Routes.onboarding,
@@ -166,4 +176,21 @@ GoRouter createAppRouter({String? initialLocation}) {
         ),
     ],
   );
+}
+
+/// 로그인 상태에 따른 이동.
+///
+/// - 앱을 켜서 온보딩이 열릴 때 저장된 로그인이 있으면 바로 홈으로 갑니다.
+/// - 로그인이 끝나면(갱신 거절 · 로그아웃) 로그인 화면으로 보냅니다.
+///   로그인 전에 보는 화면(온보딩 · 로그인 · 개발용)은 그대로 둡니다.
+///
+/// 저장소를 읽어야 하는 온보딩만 기다리고, 나머지 이동은 바로 결정합니다.
+FutureOr<String?> _authRedirect(AuthSession auth, String path) {
+  if (path == Routes.onboarding) {
+    return auth.restore().then((_) => auth.isSignedIn ? Routes.home : null);
+  }
+  final signedOutPage =
+      path == Routes.login || path.startsWith(Routes.devPrefix);
+  if (auth.sessionEnded && !signedOutPage) return Routes.login;
+  return null;
 }
