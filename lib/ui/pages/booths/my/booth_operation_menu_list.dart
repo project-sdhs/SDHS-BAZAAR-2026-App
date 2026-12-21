@@ -15,15 +15,15 @@ class BoothOperationMenuList extends StatefulWidget {
     super.key,
     required this.menus,
     required this.onSaleChanged,
-    required this.onAddMenu,
-    required this.onEditMenu,
+    this.onAddMenu,
+    this.onEditMenu,
     this.imageUrlOf,
   });
 
   final List<PayMenu> menus;
   final Future<void> Function(int menuId, bool onSale) onSaleChanged;
-  final Future<void> Function() onAddMenu;
-  final Future<void> Function(PayMenu menu) onEditMenu;
+  final Future<void> Function()? onAddMenu;
+  final Future<void> Function(PayMenu menu)? onEditMenu;
   final String? Function(String? path)? imageUrlOf;
 
   @override
@@ -57,12 +57,14 @@ class _BoothOperationMenuListState extends State<BoothOperationMenuList> {
 
   Future<void> _openEditor([PayMenu? menu]) async {
     if (_editing || _saving.isNotEmpty) return;
+    if (menu == null && widget.onAddMenu == null) return;
+    if (menu != null && widget.onEditMenu == null) return;
     setState(() => _editing = true);
     try {
       if (menu == null) {
-        await widget.onAddMenu();
+        await widget.onAddMenu!();
       } else {
-        await widget.onEditMenu(menu);
+        await widget.onEditMenu!(menu);
       }
     } catch (_) {
       if (mounted) {
@@ -87,7 +89,9 @@ class _BoothOperationMenuListState extends State<BoothOperationMenuList> {
             children: [
               Expanded(
                 child: Text(
-                  '누르면 수정 · 끄면 바로 품절이에요',
+                  widget.onEditMenu == null
+                      ? '끄면 바로 품절이에요'
+                      : '누르면 수정 · 끄면 바로 품절이에요',
                   style: AppTypography.bodySmall.copyWith(
                     color: AppColors.body,
                   ),
@@ -96,7 +100,8 @@ class _BoothOperationMenuListState extends State<BoothOperationMenuList> {
               const SizedBox(width: 8),
               TextButton(
                 key: const ValueKey('booth-menu-add'),
-                onPressed: _editing || _saving.isNotEmpty
+                onPressed:
+                    widget.onAddMenu == null || _editing || _saving.isNotEmpty
                     ? null
                     : () => _openEditor(),
                 style: TextButton.styleFrom(
@@ -134,7 +139,11 @@ class _BoothOperationMenuListState extends State<BoothOperationMenuList> {
                     menu: menu,
                     imageUrl: widget.imageUrlOf?.call(menu.imageUrl),
                     saving: _saving.contains(menu.id),
-                    onEdit: _editing || _saving.isNotEmpty
+                    canEdit: widget.onEditMenu != null,
+                    onEdit:
+                        widget.onEditMenu == null ||
+                            _editing ||
+                            _saving.isNotEmpty
                         ? null
                         : () => _openEditor(menu),
                     onChanged: _editing || _saving.contains(menu.id)
@@ -156,6 +165,7 @@ class _MenuRow extends StatelessWidget {
     required this.menu,
     required this.imageUrl,
     required this.saving,
+    required this.canEdit,
     required this.onEdit,
     required this.onChanged,
   });
@@ -163,6 +173,7 @@ class _MenuRow extends StatelessWidget {
   final PayMenu menu;
   final String? imageUrl;
   final bool saving;
+  final bool canEdit;
   final VoidCallback? onEdit;
   final ValueChanged<bool>? onChanged;
 
@@ -184,8 +195,10 @@ class _MenuRow extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 4),
-        const Icon(Icons.edit_outlined, size: 14, color: AppColors.muted),
+        if (canEdit) ...[
+          const SizedBox(width: 4),
+          const Icon(Icons.edit_outlined, size: 14, color: AppColors.muted),
+        ],
       ],
     );
     final details = Column(
@@ -205,15 +218,17 @@ class _MenuRow extends StatelessWidget {
         ),
       ],
     );
-    final editableDetails = Semantics(
-      button: true,
-      label: '${menu.name} 수정',
-      child: InkWell(
-        onTap: onEdit,
-        borderRadius: BorderRadius.circular(8),
-        child: details,
-      ),
-    );
+    final editableDetails = !canEdit
+        ? details
+        : Semantics(
+            button: true,
+            label: '${menu.name} 수정',
+            child: InkWell(
+              onTap: onEdit,
+              borderRadius: BorderRadius.circular(8),
+              child: details,
+            ),
+          );
     final controls = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -283,8 +298,8 @@ class _MenuRow extends StatelessWidget {
                 : CrossAxisAlignment.center,
             children: [
               Semantics(
-                button: true,
-                label: '${menu.name} 사진과 메뉴 수정',
+                button: canEdit,
+                label: canEdit ? '${menu.name} 사진과 메뉴 수정' : '${menu.name} 사진',
                 child: InkWell(
                   onTap: onEdit,
                   borderRadius: BorderRadius.circular(12),

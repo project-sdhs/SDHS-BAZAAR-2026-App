@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../ui/pages/booth_detail/booth_detail_page.dart';
 import '../../ui/pages/booths/booth_search_page.dart';
 import '../../ui/pages/booths/booths_page.dart';
+import '../../ui/pages/booths/my/booth_operation_page.dart';
 import '../../ui/pages/dev/button_catalog_page.dart';
 import '../../ui/pages/dev/basic_catalog_page.dart';
 import '../../ui/pages/dev/booth_view_catalog_page.dart';
@@ -35,6 +36,20 @@ GoRouter createAppRouter({String? initialLocation}) {
   return GoRouter(
     initialLocation: initialLocation ?? Routes.onboarding,
     routes: [
+      GoRoute(
+        path: Routes.boothOperationPattern,
+        redirect: (context, state) {
+          final id = int.tryParse(state.pathParameters['boothId'] ?? '');
+          return id == null || id <= 0 ? Routes.my : null;
+        },
+        pageBuilder: (context, state) => MaterialPage<void>(
+          key: state.pageKey,
+          child: BoothOperationPage(
+            boothId: int.parse(state.pathParameters['boothId']!),
+            boothName: state.extra is String ? state.extra! as String : null,
+          ),
+        ),
+      ),
       GoRoute(
         path: Routes.onboarding,
         pageBuilder: (context, state) => MaterialPage<void>(

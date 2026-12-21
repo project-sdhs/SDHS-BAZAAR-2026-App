@@ -1,3 +1,4 @@
+// UI 확인용 예시 화면입니다. 실제 서버 운영 화면은 BoothOperationPage를 사용합니다.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:bazaar_app/core/theme/app_typography.dart';

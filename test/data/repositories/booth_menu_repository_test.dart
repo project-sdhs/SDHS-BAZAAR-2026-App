@@ -48,7 +48,7 @@ void main() {
       final menu = route == 'create'
           ? await repo.createMenu(23, body: body)
           : route == 'sale'
-          ? await repo.updateSale(23, 304, body: body)
+          ? await repo.updateSale(23, 304, onSale: false)
           : await repo.updateMenu(23, 304, body: body);
       expect(menu.id, 304);
       expect(menu.onSale, isFalse);
@@ -73,7 +73,7 @@ void main() {
       );
       addTearDown(repo.close);
       await expectLater(
-        repo.updateSale(23, 304, body: {'onSale': false}),
+        repo.updateSale(23, 304, onSale: false),
         throwsA(
           isA<ApiException>().having(
             (error) => error.statusCode,
@@ -84,4 +84,72 @@ void main() {
       );
     });
   }
+  test('메뉴 최초 조회 GET 경로와 items 순서를 유지한다', () async {
+    final repo = BoothMenuRepository(
+      ApiClient(
+        baseUrl: 'http://test',
+        httpClient: MockClient((request) async {
+          expect(request.method, 'GET');
+          expect(request.url.path, '/booths/42/menus');
+          expect(request.url.queryParameters, isEmpty);
+          return http.Response(
+            jsonEncode({
+              'items': [
+                {...responseMenu, 'id': 307, 'sortOrder': 1},
+                {...responseMenu, 'id': 304, 'sortOrder': 2},
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }),
+      ),
+    );
+    addTearDown(repo.close);
+    expect((await repo.menus(42)).map((menu) => menu.id), [307, 304]);
+  });
+
+  for (final body in [
+    <String, Object?>{},
+    {
+      'items': [1],
+    },
+  ]) {
+    test('잘못된 메뉴 목록 응답은 빈 목록으로 숨기지 않는다: $body', () async {
+      final repo = BoothMenuRepository(
+        ApiClient(
+          baseUrl: 'http://test',
+          httpClient: MockClient(
+            (_) async => http.Response(
+              jsonEncode(body),
+              200,
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            ),
+          ),
+        ),
+      );
+      addTearDown(repo.close);
+      await expectLater(repo.menus(23), throwsFormatException);
+    });
+  }
+
+  test('판매 상태 응답의 메뉴 ID가 다르면 잘못된 행을 바꾸지 않는다', () async {
+    final repo = BoothMenuRepository(
+      ApiClient(
+        baseUrl: 'http://test',
+        httpClient: MockClient(
+          (_) async => http.Response(
+            jsonEncode({...responseMenu, 'id': 999}),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          ),
+        ),
+      ),
+    );
+    addTearDown(repo.close);
+    await expectLater(
+      repo.updateSale(23, 304, onSale: false),
+      throwsFormatException,
+    );
+  });
 }
