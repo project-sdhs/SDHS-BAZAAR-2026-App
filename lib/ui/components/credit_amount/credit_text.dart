@@ -37,20 +37,70 @@ class AppCreditText extends StatelessWidget {
 
   static int _parse(String digits) => int.parse(digits.replaceAll(',', ''));
 
-  @override
-  Widget build(BuildContext context) {
-    final effective = DefaultTextStyle.of(context).style.merge(style);
-    final fontSize = effective.fontSize ?? 14;
+  /// [text] 를 글자 조각과 코인 이미지 조각으로 나눕니다. 금액은 쉼표를 붙인 숫자 + 코인입니다.
+  ///
+  /// [style] 은 각 조각에 붙는 글자 모양(굵게 등), [fontSize] 는 코인 크기 기준입니다.
+  static List<InlineSpan> spans(
+    String text, {
+    required double fontSize,
+    TextStyle? style,
+    Widget? coin,
+  }) =>
+      styledSpans([(text: text, style: style)], fontSize: fontSize, coin: coin);
+
+  /// 글자 모양이 서로 다른 조각들을 한 문장으로 보고 금액을 찾습니다.
+  ///
+  /// 마크다운 `**3,000**C` 처럼 숫자와 단위가 다른 조각에 있어도 금액으로 인식하고,
+  /// 숫자는 첫 숫자가 들어 있던 조각의 모양을 따릅니다. 금액이 아닌 글자는 원래 조각 모양을 유지합니다.
+  static List<InlineSpan> styledSpans(
+    List<({String text, TextStyle? style})> runs, {
+    required double fontSize,
+    Widget? coin,
+  }) {
     final coinSize = fontSize * 0.82;
     final gap = fontSize * 0.14;
 
+    final full = StringBuffer();
+    final starts = <int>[];
+    for (final run in runs) {
+      starts.add(full.length);
+      full.write(run.text);
+    }
+    final text = full.toString();
+
+    TextStyle? styleAt(int offset) {
+      for (var i = runs.length - 1; i >= 0; i--) {
+        if (starts[i] <= offset && runs[i].text.isNotEmpty) {
+          return runs[i].style;
+        }
+      }
+      return runs.isEmpty ? null : runs.first.style;
+    }
+
     final spans = <InlineSpan>[];
+
+    /// [from, to) 구간의 글자를 원래 조각 모양대로 붙입니다.
+    void addPlain(int from, int to) {
+      for (var i = 0; i < runs.length; i++) {
+        final s = starts[i];
+        final e = s + runs[i].text.length;
+        final a = from > s ? from : s;
+        final b = to < e ? to : e;
+        if (a < b) {
+          spans.add(TextSpan(text: text.substring(a, b), style: runs[i].style));
+        }
+      }
+    }
+
     var start = 0;
     for (final match in amountPattern.allMatches(text)) {
-      if (match.start > start) {
-        spans.add(TextSpan(text: text.substring(start, match.start)));
-      }
-      spans.add(TextSpan(text: AppCreditAmount.format(_parse(match[1]!))));
+      addPlain(start, match.start);
+      spans.add(
+        TextSpan(
+          text: AppCreditAmount.format(_parse(match[1]!)),
+          style: styleAt(match.start),
+        ),
+      );
       spans.add(
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,
@@ -65,7 +115,18 @@ class AppCreditText extends StatelessWidget {
       );
       start = match.end;
     }
-    if (start < text.length) spans.add(TextSpan(text: text.substring(start)));
+    addPlain(start, text.length);
+    return spans;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final effective = DefaultTextStyle.of(context).style.merge(style);
+    final spans = AppCreditText.spans(
+      text,
+      fontSize: effective.fontSize ?? 14,
+      coin: coin,
+    );
 
     return Semantics(
       label: semanticsLabel(text),
