@@ -168,18 +168,21 @@ class AppMarkdown extends StatelessWidget {
 
   Widget _rich(BuildContext context, String text, TextStyle base) {
     final fontSize = base.fontSize ?? 14;
-    final spans = <InlineSpan>[
-      for (final run in inline(text))
-        ...AppCreditText.spans(
-          run.text,
-          fontSize: fontSize,
-          coin: coin,
-          style: TextStyle(
-            fontWeight: run.bold ? FontWeight.w700 : null,
-            fontStyle: run.italic ? FontStyle.italic : null,
+    // 조각을 한 문장으로 합쳐 금액을 찾아야 `**3,000**C` 처럼 강조 경계에 걸친 금액도 코인이 됩니다.
+    final spans = AppCreditText.styledSpans(
+      [
+        for (final run in inline(text))
+          (
+            text: run.text,
+            style: TextStyle(
+              fontWeight: run.bold ? FontWeight.w700 : null,
+              fontStyle: run.italic ? FontStyle.italic : null,
+            ),
           ),
-        ),
-    ];
+      ],
+      fontSize: fontSize,
+      coin: coin,
+    );
     return Semantics(
       label: AppCreditText.semanticsLabel(plainText(text)),
       excludeSemantics: true,

@@ -153,6 +153,49 @@ void main() {
     expect(_texts(tester), contains('세트는 3,000 예요'));
   });
 
+  testWidgets('숫자에만 강조가 붙은 금액도 코인으로 보여 주고 화면과 같게 읽는다', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const AppMarkdown(
+          '가격 **3,000**C / *200*크레딧',
+          coin: SizedBox(key: _coinKey),
+        ),
+      ),
+    );
+
+    expect(find.byKey(_coinKey), findsNWidgets(2));
+    expect(_texts(tester), contains('가격 3,000 / 200'));
+    expect(find.bySemanticsLabel('가격 3,000 크레딧 / 200 크레딧'), findsOneWidget);
+    expect(_styleOf(tester, '3,000')?.fontWeight, FontWeight.w700);
+    expect(_styleOf(tester, '200')?.fontStyle, FontStyle.italic);
+  });
+
+  testWidgets('단위에만 강조가 붙거나 숫자가 쪼개져도 금액 하나로 본다', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const AppMarkdown(
+          '세트 1,500**크레딧** · **1**,000C',
+          coin: SizedBox(key: _coinKey),
+        ),
+      ),
+    );
+
+    expect(find.byKey(_coinKey), findsNWidgets(2));
+    expect(_texts(tester), contains('세트 1,500 · 1,000'));
+    expect(find.bySemanticsLabel('세트 1,500 크레딧 · 1,000 크레딧'), findsOneWidget);
+  });
+
+  testWidgets('금액 앞뒤 강조 글자는 모양을 유지한다', (tester) async {
+    await tester.pumpWidget(
+      _wrap(const AppMarkdown('**딱 3000C** 만', coin: SizedBox(key: _coinKey))),
+    );
+
+    expect(find.byKey(_coinKey), findsOneWidget);
+    expect(_styleOf(tester, '딱 ')?.fontWeight, FontWeight.w700);
+    expect(_styleOf(tester, '3,000')?.fontWeight, FontWeight.w700);
+    expect(_styleOf(tester, ' 만')?.fontWeight, isNot(FontWeight.w700));
+  });
+
   testWidgets('좁은 폭에서도 넘치지 않는다', (tester) async {
     await tester.pumpWidget(
       _wrap(
