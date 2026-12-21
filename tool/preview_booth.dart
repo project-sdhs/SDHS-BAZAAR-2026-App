@@ -1,5 +1,7 @@
 // UI 확인용 예시 화면입니다. 실제 서버 운영 화면은 BoothOperationPage를 사용합니다.
 import 'package:flutter/material.dart';
+import 'package:bazaar_app/data/models/booth_payment.dart';
+import 'package:bazaar_app/ui/pages/booths/my/booth_payment_list.dart';
 import 'package:flutter/services.dart';
 import 'package:bazaar_app/core/theme/app_typography.dart';
 import 'package:bazaar_app/data/models/qr_pay.dart';
@@ -11,6 +13,36 @@ import 'package:bazaar_app/core/theme/app_theme.dart';
 import 'package:bazaar_app/data/models/booth.dart';
 import 'package:bazaar_app/ui/pages/booths/my/booth_operation_tabs.dart';
 import 'package:bazaar_app/ui/pages/booths/my/booth_order_status_card.dart';
+
+// 이 데이터는 미리보기 전용입니다. 운영 화면에는 서버 확정 결제 목록을 전달합니다.
+final previewPaymentDate = DateTime.utc(2026, 12, 18, 3, 41);
+final previewPayments = [
+  _examplePayment(31, '이*원', 4800, [('타코야끼 8알', 1), ('타코야끼 4알', 1)]),
+  _examplePayment(30, '박*현', 7000, [('치즈 타코야끼 6알', 2)]),
+  _examplePayment(29, '김*연', 3300, [('타코야끼 4알', 1), ('사이다', 1)]),
+  _examplePayment(28, '최*진', 3000, [('타코야끼 8알', 1)]),
+  _examplePayment(27, '한*우', 3700, [('치즈 타코야끼 6알', 1), ('포장 용기', 1)]),
+];
+
+BoothPayment _examplePayment(
+  int no,
+  String buyerMasked,
+  int total,
+  List<(String, int)> menus,
+) => BoothPayment(
+  id: no,
+  no: no,
+  buyerMasked: buyerMasked,
+  total: total,
+  paidAt: previewPaymentDate.subtract(Duration(minutes: 31 - no)),
+  itemsSummary: menus
+      .map((menu) => menu.$2 == 1 ? menu.$1 : '${menu.$1} × ${menu.$2}')
+      .join(' · '),
+  items: [
+    for (final menu in menus)
+      BoothPaymentItem(name: menu.$1, quantity: menu.$2),
+  ],
+);
 
 void main() {
   runApp(
@@ -99,8 +131,11 @@ class _BoothPreviewPageState extends State<BoothPreviewPage> {
             children: [
               BoothOrderStatusCard(
                 status: status,
-                paymentCount: 31,
-                totalCredits: 93400,
+                paymentCount: previewPayments.length,
+                totalCredits: previewPayments.fold(
+                  0,
+                  (sum, payment) => sum + payment.total,
+                ),
                 pausedAt: pausedAt,
                 openTime: openTime,
                 orderingPaused: orderingPaused,
@@ -122,6 +157,15 @@ class _BoothPreviewPageState extends State<BoothPreviewPage> {
                   });
                 },
               ),
+              if (selectedTabIndex == 0) ...[
+                const SizedBox(height: 16),
+                Expanded(
+                  child: BoothPaymentList(
+                    payments: previewPayments,
+                    date: previewPaymentDate,
+                  ),
+                ),
+              ],
               if (selectedTabIndex == 1) ...[
                 const SizedBox(height: 16),
                 Expanded(
@@ -133,7 +177,6 @@ class _BoothPreviewPageState extends State<BoothPreviewPage> {
                   ),
                 ),
               ],
-              // 결제 번호 목록은 해당 작업이 합쳐지면 연결합니다.
             ],
           ),
         ),

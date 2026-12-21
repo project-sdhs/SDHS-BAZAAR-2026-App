@@ -25,7 +25,19 @@ class MyPage extends StatelessWidget {
             const MyWallet(),
             const SizedBox(height: AppSpacing.s16),
             if (user.canOperate)
-              for (final booth in user.operatingBooths)
+              for (final booth in user.operatingBooths) ...[
+                AppListRow(
+                  title: '부스 운영 · 결제 번호',
+                  subtitle: booth.name,
+                  leading: const Icon(
+                    Icons.receipt_long_outlined,
+                    color: AppColors.body,
+                  ),
+                  onTap: () => context.push(
+                    Routes.boothPayments(booth.boothId),
+                    extra: booth.name,
+                  ),
+                ),
                 AppListRow(
                   title: '부스 운영',
                   subtitle: booth.name,
@@ -38,6 +50,7 @@ class MyPage extends StatelessWidget {
                     extra: booth.name,
                   ),
                 ),
+              ],
             AppListRow(
               title: '거래 내역',
               subtitle: '충전 · 구매 기록',
