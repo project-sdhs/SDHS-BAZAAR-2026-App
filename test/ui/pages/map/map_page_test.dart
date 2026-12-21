@@ -79,6 +79,10 @@ Future<void> _pumpMap(
 Finder _boothFinder(String name) =>
     find.ancestor(of: find.text(name), matching: find.byType(BoothMarker));
 
+/// 지도 마커 안의 부스 이름. 같은 이름이 바텀시트 카드에도 나와서 범위를 마커로 좁힙니다.
+Finder _markerText(String name) =>
+    find.descendant(of: find.byType(BoothMarker), matching: find.text(name));
+
 BoothMarker _booth(WidgetTester tester, String name) =>
     tester.widget(_boothFinder(name));
 
@@ -123,8 +127,8 @@ void main() {
     await _pumpMap(tester);
 
     expect(find.byType(BoothMarker), findsNWidgets(2));
-    expect(find.text('2-3 타코야끼'), findsOneWidget);
-    expect(find.text('3-1 로제떡볶이'), findsOneWidget);
+    expect(_markerText('2-3 타코야끼'), findsOneWidget);
+    expect(_markerText('3-1 로제떡볶이'), findsOneWidget);
     expect(find.byType(ClusterMarker), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
   });
@@ -170,7 +174,7 @@ void main() {
     expect(_booth(tester, '2-3 타코야끼').selected, isTrue);
     expect(_booth(tester, '3-1 로제떡볶이').selected, isFalse);
 
-    await tester.tap(find.text('3-1 로제떡볶이'));
+    await tester.tap(_markerText('3-1 로제떡볶이'));
     await tester.pump();
 
     expect(_booth(tester, '2-3 타코야끼').selected, isFalse);
@@ -187,7 +191,7 @@ void main() {
       BoothMarker.selectedHeight + BoothMarker.selectedTailSize.height,
     );
 
-    await tester.tap(find.text('3-1 로제떡볶이'));
+    await tester.tap(_markerText('3-1 로제떡볶이'));
     await tester.pump();
 
     expect(find.byIcon(Icons.bakery_dining), findsNothing);
@@ -211,7 +215,12 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.text('2-2 레모네이드'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(MapClusterSheet),
+        matching: find.text('2-2 레모네이드'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(MapClusterSheet), findsNothing);
@@ -228,7 +237,13 @@ void main() {
 
     expect(find.byType(ClusterMarker), findsNothing);
     expect(find.byType(BoothMarker), findsOneWidget);
-    expect(find.text('2-1 와플'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BoothMarker),
+        matching: find.text('2-1 와플'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('3D 지도를 못 읽으면 2D 레이어와 안내 문구로 바꾼다', (tester) async {
@@ -252,7 +267,7 @@ void main() {
       find.widgetWithText(AppNotice, MapPage.fallbackMessage),
       findsOneWidget,
     );
-    expect(find.text('2-3 타코야끼'), findsOneWidget);
+    expect(_markerText('2-3 타코야끼'), findsOneWidget);
   });
 
   group('층 선택', () {
@@ -327,9 +342,9 @@ void main() {
               .dy,
       ];
       expect(tops, orderedEquals([...tops]..sort()));
-      expect(find.text('2-3 타코야끼'), findsOneWidget);
-      expect(find.text('1-1 솜사탕'), findsNothing);
-      expect(find.text('3-3 방탈출'), findsNothing);
+      expect(_markerText('2-3 타코야끼'), findsOneWidget);
+      expect(_markerText('1-1 솜사탕'), findsNothing);
+      expect(_markerText('3-3 방탈출'), findsNothing);
     });
 
     testWidgets('층 선택은 오른쪽 · 학년 칩 아래에 있다', (tester) async {
@@ -348,20 +363,20 @@ void main() {
       await pumpFloors(tester);
 
       await tapFloor(tester, MapFloor.floor1);
-      expect(find.text('1-1 솜사탕'), findsOneWidget);
-      expect(find.text('2-3 타코야끼'), findsNothing);
+      expect(_markerText('1-1 솜사탕'), findsOneWidget);
+      expect(_markerText('2-3 타코야끼'), findsNothing);
       expect(
         tester.widget<MapFloorSelector>(find.byType(MapFloorSelector)).selected,
         MapFloor.floor1,
       );
 
       await tapFloor(tester, MapFloor.floor3);
-      expect(find.text('3-3 방탈출'), findsOneWidget);
-      expect(find.text('1-1 솜사탕'), findsNothing);
+      expect(_markerText('3-3 방탈출'), findsOneWidget);
+      expect(_markerText('1-1 솜사탕'), findsNothing);
 
       await tapFloor(tester, MapFloor.playground);
-      expect(find.text('체육부 승부차기'), findsOneWidget);
-      expect(find.text('3-3 방탈출'), findsNothing);
+      expect(_markerText('체육부 승부차기'), findsOneWidget);
+      expect(_markerText('3-3 방탈출'), findsNothing);
     });
 
     testWidgets('층과 학년 · 검색을 함께 거른다', (tester) async {
@@ -369,12 +384,12 @@ void main() {
 
       await tester.tap(find.text('3학년'));
       await tester.pumpAndSettle();
-      expect(find.text('3-1 로제떡볶이'), findsOneWidget);
-      expect(find.text('3-3 방탈출'), findsNothing);
+      expect(_markerText('3-1 로제떡볶이'), findsOneWidget);
+      expect(_markerText('3-3 방탈출'), findsNothing);
 
       await tapFloor(tester, MapFloor.floor3);
-      expect(find.text('3-3 방탈출'), findsOneWidget);
-      expect(find.text('3-1 로제떡볶이'), findsNothing);
+      expect(_markerText('3-3 방탈출'), findsOneWidget);
+      expect(_markerText('3-1 로제떡볶이'), findsNothing);
     });
 
     testWidgets('처음 선택할 부스가 다른 층이면 그 층으로 연다', (tester) async {

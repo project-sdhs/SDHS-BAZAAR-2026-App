@@ -87,7 +87,8 @@ class _BoothSearchPageState extends State<BoothSearchPage> {
     });
   }
 
-  Future<List<PopularBooth>> _fetchPopular() => _repository.popularBooths();
+  Future<List<PopularBooth>> _fetchPopular() async =>
+      (await _repository.popularBooths()).items;
 
   void _retryPopular() {
     setState(() {

@@ -22,6 +22,12 @@ class BoothRepository {
     return items.map((item) => Booth.fromJson(item)).toList();
   }
 
+  /// 홈 특별 부스. 서버의 관리자 지정 featuredOrder 순서를 유지합니다.
+  Future<List<Booth>> featuredBooths() async {
+    final body = await _api.getJson('/booths/featured');
+    return _items(body, '특별 부스').map(Booth.fromJson).toList();
+  }
+
   /// 열린 부스 전체 목록의 개수. 별도의 개수 API는 사용하지 않습니다.
   Future<int> openBoothCount() async =>
       (await _boothItems({'status': 'open'})).length;
@@ -33,14 +39,21 @@ class BoothRepository {
   /// 앱이 끝날 때 HTTP 연결을 닫습니다.
   void close() => _api.close();
 
-  /// 실시간 인기 부스. 순위 순서로 돌려줍니다.
-  ///
-  /// 응답 모양이 다르면 [FormatException] 을 던집니다.
-  Future<List<PopularBooth>> popularBooths() async {
-    final items = _items(await _api.getJson('/booths/popular'), '인기 부스');
+  /// 순위와 서버의 통계 기준 시각을 한 응답으로 보존합니다.
+  Future<PopularBoothsResult> popularBooths() async {
+    final body = await _api.getJson('/booths/popular');
+    final items = _items(body, '인기 부스');
+    if (body is! Map<String, Object?>) {
+      throw const FormatException('인기 부스 응답이 올바르지 않아요');
+    }
+    final value = body['baseTime'];
+    final baseTime = value is String ? DateTime.tryParse(value) : null;
+    if (baseTime == null || !baseTime.isUtc) {
+      throw const FormatException('인기 부스 응답에 시간대가 있는 baseTime이 필요해요');
+    }
     final booths = items.map((item) => PopularBooth.fromJson(item)).toList();
     booths.sort((a, b) => a.rank.compareTo(b.rank));
-    return booths;
+    return PopularBoothsResult(baseTime: baseTime, items: booths);
   }
 
   /// 서버가 준 상대 경로를 앱이 쓰는 서버 주소와 합친 이미지 주소.

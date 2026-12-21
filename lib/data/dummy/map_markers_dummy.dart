@@ -4,6 +4,7 @@ import '../models/map_marker.dart';
 ///
 /// 모두 신관 2층(`floorId: 12`, map_locations_dummy.dart 위치 트리에서 2F)입니다. x · y 는 assets/maps/campus.json 2F 의 방 가운데,
 /// `spaceId` 는 같은 파일의 방 id 입니다 (`spaceId` 는 API 에 아직 없는 앱 쪽 임시 값).
+/// `distanceM` · `walkMinutes` 는 내 위치를 넘겨 요청했을 때의 응답처럼 채운 임시 값입니다.
 /// 교실 3 과 2층 복도에는 클러스터가 보이도록 부스를 여럿 둡니다.
 const Map<String, Object?> mapMarkersDummyJson = {
   'items': [
@@ -18,6 +19,8 @@ const Map<String, Object?> mapMarkersDummyJson = {
       'x': 0.596,
       'y': 0.121,
       'spaceId': 'plan-2f-class6',
+      'distanceM': 140,
+      'walkMinutes': 3,
     },
     {
       'boothId': 23,
@@ -30,6 +33,8 @@ const Map<String, Object?> mapMarkersDummyJson = {
       'x': 0.478,
       'y': 0.329,
       'spaceId': 'plan-2f-class2',
+      'distanceM': 30,
+      'walkMinutes': 1,
     },
     {
       'boothId': 12,
@@ -42,6 +47,8 @@ const Map<String, Object?> mapMarkersDummyJson = {
       'x': 0.853,
       'y': 0.121,
       'spaceId': 'plan-2f-library1',
+      'distanceM': 210,
+      'walkMinutes': 4,
     },
     {
       'boothId': 21,
@@ -54,6 +61,8 @@ const Map<String, Object?> mapMarkersDummyJson = {
       'x': 0.612,
       'y': 0.322,
       'spaceId': 'plan-2f-class3',
+      'distanceM': 85,
+      'walkMinutes': 2,
     },
     {
       'boothId': 22,
@@ -66,6 +75,8 @@ const Map<String, Object?> mapMarkersDummyJson = {
       'x': 0.624,
       'y': 0.334,
       'spaceId': 'plan-2f-class3',
+      'distanceM': 95,
+      'walkMinutes': 2,
     },
     {
       'boothId': 32,
@@ -78,6 +89,8 @@ const Map<String, Object?> mapMarkersDummyJson = {
       'x': 0.616,
       'y': 0.341,
       'spaceId': 'plan-2f-class3',
+      'distanceM': 100,
+      'walkMinutes': 2,
     },
     {
       'boothId': 14,
@@ -90,6 +103,8 @@ const Map<String, Object?> mapMarkersDummyJson = {
       'x': 0.505,
       'y': 0.592,
       'spaceId': 'plan-2f-corridor-main',
+      'distanceM': 20,
+      'walkMinutes': 1,
     },
     {
       'boothId': 41,
@@ -102,6 +117,8 @@ const Map<String, Object?> mapMarkersDummyJson = {
       'x': 0.522,
       'y': 0.602,
       'spaceId': 'plan-2f-corridor-main',
+      'distanceM': 45,
+      'walkMinutes': 1,
     },
   ],
 };
