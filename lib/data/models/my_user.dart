@@ -1,3 +1,32 @@
+/// GET /users/me 및 로그인 응답의 운영 부스 항목입니다.
+/// 부스 식별자는 사용자 응답의 boothId를 사용합니다.
+class OperatingBooth {
+  const OperatingBooth({
+    required this.boothId,
+    required this.name,
+    required this.role,
+  });
+
+  final int boothId;
+  final String name;
+  final String role;
+
+  factory OperatingBooth.fromJson(Object? value) {
+    if (value is! Map<String, dynamic> ||
+        value['boothId'] is! int ||
+        (value['boothId']! as int) <= 0 ||
+        value['name'] is! String ||
+        value['role'] is! String) {
+      throw const FormatException('운영 부스 응답 형식이 올바르지 않아요');
+    }
+    return OperatingBooth(
+      boothId: value['boothId']! as int,
+      name: value['name']! as String,
+      role: value['role']! as String,
+    );
+  }
+}
+
 class MyUser {
   const MyUser(this.json);
   final Map<String, dynamic> json;
@@ -9,9 +38,9 @@ class MyUser {
   String get depositCode => json['depositCode'] as String? ?? '';
   Map<String, dynamic> get schoolClass =>
       json['class'] as Map<String, dynamic>? ?? const {};
-  List<Map<String, dynamic>> get operatingBooths =>
-      (json['operatingBooths'] as List? ?? const [])
-          .cast<Map<String, dynamic>>();
+  List<OperatingBooth> get operatingBooths => List.unmodifiable(
+    (json['operatingBooths'] as List? ?? const []).map(OperatingBooth.fromJson),
+  );
   bool get canViewClass =>
       !isGuest && (role == 'class_leader' || role == 'teacher');
   bool get canOperate =>
@@ -40,7 +69,7 @@ const mockStudent = MyUser({
   'depositCode': null,
   'class': {'grade': 2, 'number': 3},
   'operatingBooths': [
-    {'id': 23, 'name': '2-3 타코야끼'},
+    {'boothId': 23, 'name': '2-3 타코야끼', 'role': 'class_leader'},
   ],
 });
 const mockVisitor = MyUser({
