@@ -8,6 +8,7 @@ import '../../../../data/repositories/booth_payment_repository.dart';
 import '../../../components/feedback/feedback.dart';
 import '../../../navigation/app_top_bar.dart';
 import 'booth_payment_list.dart';
+import 'booth_payment_search_bar.dart';
 
 /// 운영 결제 번호 화면. 진입마다 첫 페이지를 새로 조회하며 구독은 APP-75 범위입니다.
 class BoothPaymentsPage extends StatefulWidget {
@@ -28,6 +29,56 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
   Object? _error;
   Object? _nextError;
   int _generation = 0;
+  final _searchController = TextEditingController();
+  Timer? _searchDebounce;
+  int? _searchNo;
+  String? _inputError;
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _searchChanged(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = null;
+    if (value.isEmpty) {
+      _searchNo = null;
+      _inputError = null;
+      _loadFirst();
+      return;
+    }
+    final number = int.tryParse(value);
+    final valid = number != null && number > 0;
+    final generation = ++_generation;
+    setState(() {
+      _searchNo = valid ? number : null;
+      _inputError = valid ? null : '1 이상의 결제 번호를 입력해 주세요';
+      _loading = valid;
+      _loadingMore = false;
+      _error = null;
+      _nextError = null;
+      _payments = const [];
+      _nextCursor = null;
+    });
+    if (valid) {
+      _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+        _searchDebounce = null;
+        if (mounted && generation == _generation) _loadFirst();
+      });
+    }
+  }
+
+  void _searchSubmitted(String value) {
+    if (_searchDebounce?.isActive ?? false) {
+      _searchDebounce?.cancel();
+      _searchDebounce = null;
+      _loadFirst();
+    }
+    FocusScope.of(context).unfocus();
+  }
 
   BoothPaymentRepository get _repository =>
       context.read<BoothPaymentRepository>();
@@ -41,7 +92,14 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
   @override
   void didUpdateWidget(covariant BoothPaymentsPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.boothId != widget.boothId) _loadFirst();
+    if (oldWidget.boothId != widget.boothId) {
+      _searchDebounce?.cancel();
+      _searchDebounce = null;
+      _searchController.clear();
+      _searchNo = null;
+      _inputError = null;
+      _loadFirst();
+    }
   }
 
   Future<void> _loadCount(int boothId, int generation) async {
@@ -57,6 +115,7 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
   Future<void> _loadFirst() async {
     final generation = ++_generation;
     final boothId = widget.boothId;
+    final searchNo = _searchNo;
     setState(() {
       _loading = true;
       _loadingMore = false;
@@ -66,13 +125,17 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
       _nextCursor = null;
       _totalCount = null;
     });
-    unawaited(_loadCount(boothId, generation));
+    if (searchNo == null) unawaited(_loadCount(boothId, generation));
     try {
-      final page = await _repository.payments(boothId);
+      // 검색은 no를 보낸 한 번의 요청으로 처리합니다. 전체 목록을 순회하지 않습니다.
+      final page = await _repository.payments(boothId, no: searchNo);
       if (!mounted || generation != _generation) return;
       setState(() {
-        _payments = _merge(const [], page.items);
-        _nextCursor = page.nextCursor;
+        final items = searchNo == null
+            ? page.items
+            : page.items.where((payment) => payment.no == searchNo).toList();
+        _payments = _merge(const [], items);
+        _nextCursor = searchNo == null ? page.nextCursor : null;
         _loading = false;
       });
     } catch (error) {
@@ -125,15 +188,25 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
             AppTopBar(
-              title: widget.boothName == null
+              title: keyboardOpen
+                  ? null
+                  : widget.boothName == null
                   ? '부스 결제 번호'
                   : '${widget.boothName} 운영',
-              description: '캐셔 · 반장만 볼 수 있어요',
+              description: keyboardOpen ? null : '캐셔 · 반장만 볼 수 있어요',
+              compactTitle: keyboardOpen ? '결제 번호 검색' : null,
+            ),
+            BoothPaymentSearchBar(
+              controller: _searchController,
+              onChanged: _searchChanged,
+              onSubmitted: _searchSubmitted,
+              errorText: _inputError,
             ),
             Expanded(child: _body()),
           ],
@@ -143,6 +216,7 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
   }
 
   Widget _body() {
+    if (_inputError != null) return const SizedBox.shrink();
     if (_loading) {
       return const Center(
         child: CircularProgressIndicator(semanticsLabel: '결제 목록을 불러오는 중'),
@@ -151,7 +225,7 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
     if (_error != null) {
       return SingleChildScrollView(
         child: AppEmptyState(
-          title: '결제 목록을 불러오지 못했어요',
+          title: _searchNo == null ? '결제 목록을 불러오지 못했어요' : '결제 번호를 검색하지 못했어요',
           message: '잠시 뒤에 다시 시도해 주세요.',
           icon: Icons.wifi_off,
           actionLabel: '다시 시도',
@@ -161,6 +235,7 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
     }
     return BoothPaymentList(
       payments: _payments,
+      searchedNumber: _searchNo,
       date: DateTime.now(),
       totalCount: _totalCount,
       useLoadedCount: false,

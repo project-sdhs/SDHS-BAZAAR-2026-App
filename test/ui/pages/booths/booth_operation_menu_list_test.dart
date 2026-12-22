@@ -238,6 +238,8 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: preview.BoothPreviewPage()),
     );
+    await tester.tap(find.text('메뉴 · 품절'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('+ 메뉴 추가'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), '타코야끼 12알');

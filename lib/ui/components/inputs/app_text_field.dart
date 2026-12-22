@@ -50,6 +50,8 @@ class AppTextField extends StatefulWidget {
     this.maxLines = 1,
     this.textAlign = TextAlign.start,
     this.semanticLabel,
+    this.lineHeight,
+    this.contentPadding,
   }) : assert(
          controller == null || initialValue == null,
          'controller 와 initialValue 를 동시에 지정할 수 없습니다.',
@@ -117,6 +119,8 @@ class AppTextField extends StatefulWidget {
   final int maxLines;
   final TextAlign textAlign;
   final String? semanticLabel;
+  final double? lineHeight;
+  final EdgeInsetsGeometry? contentPadding;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -202,6 +206,7 @@ class _AppTextFieldState extends State<AppTextField> {
             textAlign: widget.textAlign,
             style: (isHero ? AppTypography.h1 : AppTypography.body).copyWith(
               color: textColor,
+              height: widget.lineHeight,
               fontSize: isHero
                   ? 36
                   : isCompact
@@ -214,6 +219,7 @@ class _AppTextFieldState extends State<AppTextField> {
               hintStyle: (isHero ? AppTypography.h1 : AppTypography.body)
                   .copyWith(
                     color: AppColors.muted,
+                    height: widget.lineHeight,
                     fontSize: isHero
                         ? 36
                         : isCompact
@@ -225,22 +231,24 @@ class _AppTextFieldState extends State<AppTextField> {
               fillColor: isFocused || hasError
                   ? AppColors.canvas
                   : AppColors.surface,
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: isHero
-                    ? 0
-                    : isCompact
-                    ? 14
-                    : AppSpacing.s16,
-                vertical: isHero
-                    ? AppSpacing.s4
-                    : isCompact
-                    ? 12
-                    : isLine
-                    ? AppSpacing.s8
-                    : widget.variant == AppTextFieldVariant.big
-                    ? AppSpacing.s24
-                    : AppSpacing.s16,
-              ),
+              contentPadding:
+                  widget.contentPadding ??
+                  EdgeInsets.symmetric(
+                    horizontal: isHero
+                        ? 0
+                        : isCompact
+                        ? 14
+                        : AppSpacing.s16,
+                    vertical: isHero
+                        ? AppSpacing.s4
+                        : isCompact
+                        ? 12
+                        : isLine
+                        ? AppSpacing.s8
+                        : widget.variant == AppTextFieldVariant.big
+                        ? AppSpacing.s24
+                        : AppSpacing.s16,
+                  ),
               prefixIcon: widget.prefixIcon == null
                   ? null
                   : Padding(
@@ -374,10 +382,13 @@ class _AppTextFieldState extends State<AppTextField> {
         borderSide: BorderSide(color: borderColor, width: 2),
       );
     }
-    if (!visible) return InputBorder.none;
+    // 명시한 모서리 값은 테두리가 보이지 않는 회색 배경에도 적용합니다.
+    if (!visible && widget.borderRadius == null) return InputBorder.none;
     return OutlineInputBorder(
       borderRadius: radius,
-      borderSide: BorderSide(color: borderColor, width: 2),
+      borderSide: visible
+          ? BorderSide(color: borderColor, width: 2)
+          : BorderSide.none,
     );
   }
 }

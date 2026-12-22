@@ -19,6 +19,7 @@ class BoothPaymentList extends StatelessWidget {
     this.loadingMore = false,
     this.nextPageError,
     this.onLoadMore,
+    this.searchedNumber,
   });
 
   final List<BoothPayment> payments;
@@ -29,6 +30,7 @@ class BoothPaymentList extends StatelessWidget {
   final bool loadingMore;
   final String? nextPageError;
   final VoidCallback? onLoadMore;
+  final int? searchedNumber;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +52,11 @@ class BoothPaymentList extends StatelessWidget {
           LayoutBuilder(
             builder: (context, constraints) {
               final title = Text(
-                count == null ? '오늘 결제' : '오늘 결제 $count건',
+                searchedNumber != null
+                    ? '결제 번호 $searchedNumber'
+                    : count == null
+                    ? '오늘 결제'
+                    : '오늘 결제 $count건',
                 style: AppTypography.bodySmall.copyWith(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -58,7 +64,9 @@ class BoothPaymentList extends StatelessWidget {
                 ),
               );
               final hint = Text(
-                '새 결제가 위에 쌓여요',
+                searchedNumber == null
+                    ? '새 결제가 위에 쌓여요'
+                    : '검색 결과 ${completed.length}건',
                 style: AppTypography.bodySmall.copyWith(color: AppColors.muted),
               );
               return Padding(
@@ -82,6 +90,7 @@ class BoothPaymentList extends StatelessWidget {
           Expanded(
             child: ListView.separated(
               key: const PageStorageKey('booth-payment-list'),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: EdgeInsets.zero,
               physics: const AlwaysScrollableScrollPhysics(),
               itemCount:
@@ -127,7 +136,9 @@ class BoothPaymentList extends StatelessWidget {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 24),
                     child: Text(
-                      '아직 완료된 결제가 없어요',
+                      searchedNumber == null
+                          ? '아직 완료된 결제가 없어요'
+                          : '오늘 결제에 $searchedNumber번이 없어요',
                       style: AppTypography.bodySmall.copyWith(
                         color: AppColors.muted,
                       ),
@@ -137,7 +148,7 @@ class BoothPaymentList extends StatelessWidget {
                 return _PaymentRow(
                   key: ValueKey('booth-payment-${completed[index].id}'),
                   payment: completed[index],
-                  latest: index == 0,
+                  latest: searchedNumber == null && index == 0,
                 );
               },
               separatorBuilder: (context, index) => index < completed.length - 1

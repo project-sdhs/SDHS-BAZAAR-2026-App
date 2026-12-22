@@ -5,13 +5,19 @@ class BoothPaymentRepository {
   BoothPaymentRepository(this._api);
   final ApiClient _api;
 
-  Future<BoothPaymentPage> payments(int boothId, {String? cursor}) async =>
-      BoothPaymentPage.fromJson(
-        await _api.getJson(
-          '/booths/$boothId/payments',
-          query: cursor == null ? null : {'cursor': cursor},
-        ),
-      );
+  /// 번호 검색은 서버의 no 조건을 사용하며, 일반 목록은 cursor로 이어 읽습니다.
+  Future<BoothPaymentPage> payments(
+    int boothId, {
+    String? cursor,
+    int? no,
+  }) async => BoothPaymentPage.fromJson(
+    await _api.getJson(
+      '/booths/$boothId/payments',
+      query: cursor == null && no == null
+          ? null
+          : {'cursor': ?cursor, 'no': ?no?.toString()},
+    ),
+  );
 
   /// 페이지에 불러온 개수를 오늘 전체 결제 건수로 표시하지 않습니다.
   Future<int> todayPaymentCount(int boothId) async {

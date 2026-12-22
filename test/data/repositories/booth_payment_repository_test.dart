@@ -137,4 +137,29 @@ void main() {
       );
     });
   }
+  test('번호 조건을 no로 보내고 커서와 함께 전달해도 보존한다', () async {
+    final queries = <Map<String, String>>[];
+    final repo = BoothPaymentRepository(
+      ApiClient(
+        baseUrl: 'http://test',
+        httpClient: MockClient((request) async {
+          expect(request.method, 'GET');
+          expect(request.url.path, '/booths/23/payments');
+          queries.add(Map.from(request.url.queryParameters));
+          return json({
+            'items': [boothPaymentJson(29)],
+            'nextCursor': null,
+          });
+        }),
+      ),
+    );
+    addTearDown(repo.close);
+    final result = await repo.payments(23, no: 29);
+    expect(result.items.single.no, 29);
+    await repo.payments(23, no: 29, cursor: '30');
+    expect(queries, [
+      {'no': '29'},
+      {'no': '29', 'cursor': '30'},
+    ]);
+  });
 }
