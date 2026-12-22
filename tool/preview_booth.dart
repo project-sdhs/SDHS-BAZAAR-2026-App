@@ -8,6 +8,7 @@ import 'package:bazaar_app/data/models/qr_pay.dart';
 import 'package:bazaar_app/ui/components/basic/app_toggle.dart';
 import 'package:bazaar_app/ui/components/feedback/feedback.dart';
 import 'package:bazaar_app/ui/pages/booths/my/booth_operation_menu_list.dart';
+import 'package:bazaar_app/ui/pages/booths/my/booth_payment_search_bar.dart';
 
 import 'package:bazaar_app/core/theme/app_theme.dart';
 import 'package:bazaar_app/data/models/booth.dart';
@@ -70,7 +71,7 @@ class _BoothPreviewPageState extends State<BoothPreviewPage> {
   final String openTime = '10:00';
 
   // 탭 선택 상태를 화면에서 관리합니다.
-  int selectedTabIndex = 1;
+  int selectedTabIndex = 0;
 
   // 미리보기 전용 목록입니다. 실제 화면은 서버가 준 PayMenu 목록을 전달합니다.
   List<PayMenu> menus = const [
@@ -120,6 +121,25 @@ class _BoothPreviewPageState extends State<BoothPreviewPage> {
     });
   }
 
+  final _searchController = TextEditingController();
+  int? _searchNo;
+  String? _searchError;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _search(String value) {
+    setState(() {
+      _searchNo = value.isEmpty ? null : int.tryParse(value);
+      _searchError = value.isNotEmpty && (_searchNo == null || _searchNo! <= 0)
+          ? '1 이상의 결제 번호를 입력해 주세요'
+          : null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -159,9 +179,23 @@ class _BoothPreviewPageState extends State<BoothPreviewPage> {
               ),
               if (selectedTabIndex == 0) ...[
                 const SizedBox(height: 16),
+                // 90 + 상태 카드 82 + 간격 15 + 탭 48 + 간격 16 = 검색바 위 251.
+                BoothPaymentSearchBar(
+                  controller: _searchController,
+                  onChanged: _search,
+                  onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                  errorText: _searchError,
+                ),
                 Expanded(
                   child: BoothPaymentList(
-                    payments: previewPayments,
+                    payments: _searchError != null
+                        ? const []
+                        : _searchNo == null
+                        ? previewPayments
+                        : previewPayments
+                              .where((payment) => payment.no == _searchNo)
+                              .toList(),
+                    searchedNumber: _searchNo,
                     date: previewPaymentDate,
                   ),
                 ),

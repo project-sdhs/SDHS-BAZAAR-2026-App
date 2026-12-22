@@ -17,6 +17,10 @@ class AppSearchField extends StatefulWidget {
     this.autofocus = false,
     this.compact = false,
     this.inputFormatters,
+    this.keyboardType,
+    this.errorText,
+    this.lineHeight,
+    this.contentPadding,
   });
 
   final TextEditingController? controller;
@@ -32,6 +36,10 @@ class AppSearchField extends StatefulWidget {
 
   /// 입력 글자 제한 (예: 글자 수).
   final List<TextInputFormatter>? inputFormatters;
+  final TextInputType? keyboardType;
+  final String? errorText;
+  final double? lineHeight;
+  final EdgeInsetsGeometry? contentPadding;
 
   @override
   State<AppSearchField> createState() => _AppSearchFieldState();
@@ -84,6 +92,10 @@ class _AppSearchFieldState extends State<AppSearchField> {
       autofocus: widget.autofocus,
       compact: widget.compact,
       inputFormatters: widget.inputFormatters,
+      keyboardType: widget.keyboardType,
+      errorText: widget.errorText,
+      lineHeight: widget.lineHeight,
+      contentPadding: widget.contentPadding,
       borderRadius: widget.compact ? AppRadius.r14 : AppRadius.r16,
       textInputAction: TextInputAction.search,
       onChanged: widget.onChanged,

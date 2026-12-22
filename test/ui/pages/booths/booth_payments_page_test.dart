@@ -80,6 +80,7 @@ Future<void> mount(
   WidgetTester tester,
   PaymentsServer server, {
   String? location,
+  double scale = 1,
 }) async {
   final repository = BoothPaymentRepository(
     ApiClient(baseUrl: 'http://test', httpClient: MockClient(server.call)),
@@ -96,7 +97,14 @@ Future<void> mount(
       boothPaymentRepository: repository,
       paymentRepository: payments,
       boothRepository: booths,
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -149,7 +157,13 @@ void main() {
     server.failFirst = false;
     await more(tester, '다시 시도');
     expect(server.cursors, [null, null]);
-    expect(find.text('31'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BoothPaymentList),
+        matching: find.text('31'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('다음 페이지 HTTP 실패는 기존 목록과 커서를 유지한 채 재시도한다', (tester) async {
@@ -208,7 +222,13 @@ void main() {
     await mount(tester, server, location: Routes.boothPayments(23));
     expect(find.text('오늘 결제'), findsOneWidget);
     expect(find.text('오늘 결제 2건'), findsNothing);
-    expect(find.text('31'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BoothPaymentList),
+        matching: find.text('31'),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -217,5 +237,120 @@ void main() {
     await mount(tester, server, location: '/my/booth/invalid/payments');
     expect(server.paths, isEmpty);
     expect(find.byType(BoothPaymentsPage), findsNothing);
+  });
+  Future<void> search(WidgetTester tester, String value) async {
+    await tester.enterText(find.byType(TextField), value);
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('정확한 번호를 다음 커서까지 찾고 과거 결제에 방금을 붙이지 않는다', (tester) async {
+    final server = PaymentsServer();
+    await mount(tester, server, location: Routes.boothPayments(23));
+    await search(tester, '29');
+    expect(server.cursors, [null, null, 'next:30+/=']);
+    expect(find.text('결제 번호 29'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BoothPaymentList),
+        matching: find.text('29'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('31'), findsNothing);
+    expect(find.text('방금'), findsNothing);
+    expect(find.text('검색 결과 1건'), findsOneWidget);
+    await tester.tap(find.byTooltip('검색어 지우기'));
+    await tester.pumpAndSettle();
+    expect(find.text('오늘 결제 3건'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BoothPaymentList),
+        matching: find.text('31'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('방금'), findsOneWidget);
+  });
+
+  testWidgets('부분 일치하지 않고 모든 페이지 확인 뒤 검색 결과 없음을 표시한다', (tester) async {
+    final server = PaymentsServer();
+    await mount(tester, server, location: Routes.boothPayments(23));
+    await search(tester, '1');
+    expect(server.cursors, [null, null, 'next:30+/=']);
+    expect(find.text('오늘 결제에 1번이 없어요'), findsOneWidget);
+    expect(find.text('31'), findsNothing);
+  });
+
+  testWidgets('검색 중 HTTP 실패는 결과 없음과 구별하고 같은 번호로 재시도한다', (tester) async {
+    final server = PaymentsServer()..failMore = true;
+    await mount(tester, server, location: Routes.boothPayments(23));
+    await search(tester, '29');
+    expect(find.text('결제 번호를 검색하지 못했어요'), findsOneWidget);
+    expect(find.text('오늘 결제에 29번이 없어요'), findsNothing);
+    server.failMore = false;
+    await more(tester, '다시 시도');
+    expect(
+      find.descendant(
+        of: find.byType(BoothPaymentList),
+        matching: find.text('29'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('결제 번호 29'), findsOneWidget);
+  });
+
+  testWidgets('0은 조회하지 않고 빠르게 바꾼 검색은 마지막 번호만 조회한다', (tester) async {
+    final server = PaymentsServer();
+    await mount(tester, server, location: Routes.boothPayments(23));
+    await search(tester, '0');
+    expect(find.text('1 이상의 결제 번호를 입력해 주세요'), findsOneWidget);
+    expect(server.cursors, [null]);
+    await tester.enterText(find.byType(TextField), '2');
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.enterText(find.byType(TextField), '31');
+    await tester.pump(const Duration(milliseconds: 301));
+    await tester.pumpAndSettle();
+    expect(server.cursors, [null, null]);
+    expect(find.text('결제 번호 31'), findsOneWidget);
+  });
+
+  testWidgets('이전 검색의 지연 응답은 새 검색 결과를 덮어쓰지 않는다', (tester) async {
+    final server = PaymentsServer()..waitForMore = Completer<void>();
+    await mount(tester, server, location: Routes.boothPayments(23));
+    await tester.enterText(find.byType(TextField), '29');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+    expect(server.cursors, [null, null, 'next:30+/=']);
+    await search(tester, '31');
+    server.waitForMore!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('결제 번호 31'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BoothPaymentList),
+        matching: find.text('31'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('29'), findsNothing);
+  });
+  testWidgets('좁은 화면·큰 글자·키보드에서도 입력과 오류가 넘치지 않는다', (tester) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    await mount(
+      tester,
+      PaymentsServer(),
+      location: Routes.boothPayments(23),
+      scale: 2,
+    );
+    expect(find.text('결제 번호 검색'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await search(tester, '0');
+    expect(tester.takeException(), isNull);
   });
 }
