@@ -26,6 +26,7 @@ dependencies:
   # [리뷰 4] 공유 버튼은 콜백만 받습니다. 실제 공유 패키지는 부스 상세 구현 시 추가합니다.
   # QR 스캔 (lib/ui/pages/pay)
   mobile_scanner: ^7.5.0
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:

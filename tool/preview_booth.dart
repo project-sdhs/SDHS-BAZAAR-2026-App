@@ -1,12 +1,10 @@
+import 'package:bazaar_app/data/models/menu_draft.dart';
+import 'package:bazaar_app/ui/pages/booths/my/booth_menu_editor_sheet.dart';
 // UI 확인용 예시 화면입니다. 실제 서버 운영 화면은 BoothOperationPage를 사용합니다.
 import 'package:flutter/material.dart';
 import 'package:bazaar_app/data/models/booth_payment.dart';
 import 'package:bazaar_app/ui/pages/booths/my/booth_payment_list.dart';
-import 'package:flutter/services.dart';
-import 'package:bazaar_app/core/theme/app_typography.dart';
 import 'package:bazaar_app/data/models/qr_pay.dart';
-import 'package:bazaar_app/ui/components/basic/app_toggle.dart';
-import 'package:bazaar_app/ui/components/feedback/feedback.dart';
 import 'package:bazaar_app/ui/pages/booths/my/booth_operation_menu_list.dart';
 
 import 'package:bazaar_app/core/theme/app_theme.dart';
@@ -82,6 +80,7 @@ class _BoothPreviewPageState extends State<BoothPreviewPage> {
     PayMenu(id: 6, name: '포장 용기', price: 200, onSale: true, sortOrder: 6),
   ];
   int nextMenuId = 7;
+  final _photos = <int, MenuPhoto>{};
 
   Future<void> _changeSale(int id, bool onSale) async {
     // 서버 저장을 흉내 냅니다. 다른 기기에 전파되는 실제 통신은 포함하지 않습니다.
@@ -98,13 +97,24 @@ class _BoothPreviewPageState extends State<BoothPreviewPage> {
   }
 
   Future<void> _editMenu([PayMenu? menu]) async {
-    final saved = await AppBottomSheet.show<PayMenu>(
+    final saved = await BoothMenuEditorSheet.show(
       context,
-      builder: (_) => _PreviewMenuEditor(
-        menu: menu,
-        newId: nextMenuId,
-        sortOrder: menus.length + 1,
-      ),
+      menu: menu,
+      initialPhoto: menu == null ? null : _photos[menu.id],
+      onSave: (draft) async {
+        // 미리보기의 저장은 메모리에만 반영합니다. 실제 서버 요청이 아닙니다.
+        final id = menu?.id ?? nextMenuId;
+        if (draft.photo != null) _photos[id] = draft.photo!;
+        return PayMenu(
+          id: id,
+          name: draft.name,
+          description: draft.description,
+          price: draft.price,
+          onSale: draft.onSale,
+          sortOrder: menu?.sortOrder ?? menus.length + 1,
+          imageUrl: menu?.imageUrl,
+        );
+      },
     );
     if (!mounted || saved == null) return;
     setState(() {
@@ -177,108 +187,6 @@ class _BoothPreviewPageState extends State<BoothPreviewPage> {
                   ),
                 ),
               ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 추가·수정 버튼을 직접 확인하기 위한 미리보기 전용 입력창입니다.
-class _PreviewMenuEditor extends StatefulWidget {
-  const _PreviewMenuEditor({
-    required this.menu,
-    required this.newId,
-    required this.sortOrder,
-  });
-  final PayMenu? menu;
-  final int newId;
-  final int sortOrder;
-
-  @override
-  State<_PreviewMenuEditor> createState() => _PreviewMenuEditorState();
-}
-
-class _PreviewMenuEditorState extends State<_PreviewMenuEditor> {
-  final _form = GlobalKey<FormState>();
-  late final _name = TextEditingController(text: widget.menu?.name ?? '');
-  late final _price = TextEditingController(
-    text: widget.menu?.price.toString() ?? '',
-  );
-  late bool _onSale = widget.menu?.onSale ?? true;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _price.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    if (!_form.currentState!.validate()) return;
-    Navigator.of(context).pop(
-      PayMenu(
-        id: widget.menu?.id ?? widget.newId,
-        name: _name.text.trim(),
-        price: int.parse(_price.text),
-        onSale: _onSale,
-        sortOrder: widget.menu?.sortOrder ?? widget.sortOrder,
-        imageUrl: widget.menu?.imageUrl,
-        description: widget.menu?.description,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          24,
-          24,
-          24,
-          24 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: Form(
-          key: _form,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                widget.menu == null ? '메뉴 추가' : '메뉴 수정',
-                style: AppTypography.h4,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _name,
-                maxLength: 30,
-                decoration: const InputDecoration(labelText: '메뉴 이름'),
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? '메뉴 이름을 입력해 주세요'
-                    : null,
-              ),
-              TextFormField(
-                controller: _price,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(labelText: '가격 (크레딧)'),
-                validator: (value) => int.tryParse(value ?? '') == null
-                    ? '가격을 숫자로 입력해 주세요'
-                    : null,
-              ),
-              Row(
-                children: [
-                  const Expanded(child: Text('판매 중')),
-                  AppToggle(
-                    value: _onSale,
-                    onChanged: (value) => setState(() => _onSale = value),
-                    label: '메뉴 판매 상태',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              FilledButton(onPressed: _save, child: const Text('저장하기')),
             ],
           ),
         ),
