@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../data/models/booth_payment.dart';
-import '../../../../core/utils/seoul_time.dart';
 import '../../../../data/repositories/booth_payment_repository.dart';
 import '../../../components/feedback/feedback.dart';
 import '../../../navigation/app_top_bar.dart';
@@ -81,31 +80,6 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
     FocusScope.of(context).unfocus();
   }
 
-  /// 번호 필터 계약이 확정되기 전에는 기존 조회 API의 커서를 그대로 따라갑니다.
-  /// 현재 페이지에 없다는 이유로 검색 실패로 표시하지 않습니다.
-  Future<BoothPayment?> _findNumber(
-    int boothId,
-    int number,
-    int generation,
-  ) async {
-    String? cursor;
-    final seen = <String>{};
-    final today = seoulDay(DateTime.now());
-    while (mounted && generation == _generation) {
-      final page = await _repository.payments(boothId, cursor: cursor);
-      if (!mounted || generation != _generation) return null;
-      for (final payment in page.items) {
-        if (payment.no == number && seoulDay(payment.paidAt) == today) {
-          return payment;
-        }
-      }
-      cursor = page.nextCursor;
-      if (cursor == null) return null;
-      if (!seen.add(cursor)) throw const FormatException('검색 커서가 반복됐어요');
-    }
-    return null;
-  }
-
   BoothPaymentRepository get _repository =>
       context.read<BoothPaymentRepository>();
 
@@ -153,20 +127,15 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
     });
     if (searchNo == null) unawaited(_loadCount(boothId, generation));
     try {
-      if (searchNo != null) {
-        final found = await _findNumber(boothId, searchNo, generation);
-        if (!mounted || generation != _generation) return;
-        setState(() {
-          _payments = found == null ? const [] : [found];
-          _loading = false;
-        });
-        return;
-      }
-      final page = await _repository.payments(boothId);
+      // 검색은 no를 보낸 한 번의 요청으로 처리합니다. 전체 목록을 순회하지 않습니다.
+      final page = await _repository.payments(boothId, no: searchNo);
       if (!mounted || generation != _generation) return;
       setState(() {
-        _payments = _merge(const [], page.items);
-        _nextCursor = page.nextCursor;
+        final items = searchNo == null
+            ? page.items
+            : page.items.where((payment) => payment.no == searchNo).toList();
+        _payments = _merge(const [], items);
+        _nextCursor = searchNo == null ? page.nextCursor : null;
         _loading = false;
       });
     } catch (error) {

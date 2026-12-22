@@ -27,10 +27,13 @@ http.Response json(Object body, [int status = 200]) => http.Response(
 class PaymentsServer {
   final day = seoulDay(DateTime.now());
   final cursors = <String?>[];
+  final queries = <Map<String, String>>[];
   final paths = <String>[];
   bool failFirst = false;
   bool failMore = false;
   bool failCount = false;
+  bool failSearch = false;
+  Completer<http.Response>? pendingSearch;
   Completer<void>? waitForMore;
 
   Map<String, Object?> item(int no, int minute) => boothPaymentJson(
@@ -53,6 +56,23 @@ class PaymentsServer {
     expect(request.url.path.endsWith('/payments'), isTrue);
     final cursor = request.url.queryParameters['cursor'];
     cursors.add(cursor);
+    final query = Map<String, String>.from(request.url.queryParameters);
+    queries.add(query);
+    final no = query['no'];
+    if (no != null) {
+      expect(query, {'no': no}); // 검색 요청에는 일반 목록 커서를 섞지 않습니다.
+      if (no == '29' && pendingSearch != null) return pendingSearch!.future;
+      if (failSearch) {
+        return json({'code': 'APP_NOT_OPEN', 'message': '검색 실패'}, 503);
+      }
+      final number = int.parse(no);
+      return json({
+        'items': [
+          if ([31, 30, 29].contains(number)) item(number, 0),
+        ],
+        'nextCursor': null,
+      });
+    }
     if (cursor == null) {
       expect(request.url.queryParameters, isEmpty);
       if (failFirst) {
@@ -244,11 +264,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('정확한 번호를 다음 커서까지 찾고 과거 결제에 방금을 붙이지 않는다', (tester) async {
-    final server = PaymentsServer();
+  testWidgets('no 조건 한 번으로 검색하며 일반 다음 페이지 실패와 무관하고 방금을 붙이지 않는다', (
+    tester,
+  ) async {
+    final server = PaymentsServer()..failMore = true;
     await mount(tester, server, location: Routes.boothPayments(23));
     await search(tester, '29');
-    expect(server.cursors, [null, null, 'next:30+/=']);
+    expect(server.queries, [
+      <String, String>{},
+      {'no': '29'},
+    ]);
     expect(find.text('결제 번호 29'), findsOneWidget);
     expect(
       find.descendant(
@@ -263,6 +288,11 @@ void main() {
     await tester.tap(find.byTooltip('검색어 지우기'));
     await tester.pumpAndSettle();
     expect(find.text('오늘 결제 3건'), findsOneWidget);
+    expect(server.queries, [
+      <String, String>{},
+      {'no': '29'},
+      <String, String>{},
+    ]);
     expect(
       find.descendant(
         of: find.byType(BoothPaymentList),
@@ -273,22 +303,25 @@ void main() {
     expect(find.text('방금'), findsOneWidget);
   });
 
-  testWidgets('부분 일치하지 않고 모든 페이지 확인 뒤 검색 결과 없음을 표시한다', (tester) async {
+  testWidgets('no 조건으로 조회한 빈 응답은 추가 페이지 없이 결과 없음을 표시한다', (tester) async {
     final server = PaymentsServer();
     await mount(tester, server, location: Routes.boothPayments(23));
     await search(tester, '1');
-    expect(server.cursors, [null, null, 'next:30+/=']);
+    expect(server.queries, [
+      <String, String>{},
+      {'no': '1'},
+    ]);
     expect(find.text('오늘 결제에 1번이 없어요'), findsOneWidget);
     expect(find.text('31'), findsNothing);
   });
 
   testWidgets('검색 중 HTTP 실패는 결과 없음과 구별하고 같은 번호로 재시도한다', (tester) async {
-    final server = PaymentsServer()..failMore = true;
+    final server = PaymentsServer()..failSearch = true;
     await mount(tester, server, location: Routes.boothPayments(23));
     await search(tester, '29');
     expect(find.text('결제 번호를 검색하지 못했어요'), findsOneWidget);
     expect(find.text('오늘 결제에 29번이 없어요'), findsNothing);
-    server.failMore = false;
+    server.failSearch = false;
     await more(tester, '다시 시도');
     expect(
       find.descendant(
@@ -298,6 +331,11 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('결제 번호 29'), findsOneWidget);
+    expect(server.queries, [
+      <String, String>{},
+      {'no': '29'},
+      {'no': '29'},
+    ]);
   });
 
   testWidgets('0은 조회하지 않고 빠르게 바꾼 검색은 마지막 번호만 조회한다', (tester) async {
@@ -311,19 +349,30 @@ void main() {
     await tester.enterText(find.byType(TextField), '31');
     await tester.pump(const Duration(milliseconds: 301));
     await tester.pumpAndSettle();
-    expect(server.cursors, [null, null]);
+    expect(server.queries, [
+      <String, String>{},
+      {'no': '31'},
+    ]);
     expect(find.text('결제 번호 31'), findsOneWidget);
   });
 
   testWidgets('이전 검색의 지연 응답은 새 검색 결과를 덮어쓰지 않는다', (tester) async {
-    final server = PaymentsServer()..waitForMore = Completer<void>();
+    final server = PaymentsServer()..pendingSearch = Completer<http.Response>();
     await mount(tester, server, location: Routes.boothPayments(23));
     await tester.enterText(find.byType(TextField), '29');
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pump();
-    expect(server.cursors, [null, null, 'next:30+/=']);
+    expect(server.queries, [
+      <String, String>{},
+      {'no': '29'},
+    ]);
     await search(tester, '31');
-    server.waitForMore!.complete();
+    server.pendingSearch!.complete(
+      json({
+        'items': [server.item(29, 0)],
+        'nextCursor': null,
+      }),
+    );
     await tester.pumpAndSettle();
     expect(find.text('결제 번호 31'), findsOneWidget);
     expect(
@@ -352,5 +401,26 @@ void main() {
     expect(tester.takeException(), isNull);
     await search(tester, '0');
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('검색어를 지운 후 도착한 검색 오류는 전체 목록을 덮어쓰지 않는다', (tester) async {
+    final server = PaymentsServer()..pendingSearch = Completer<http.Response>();
+    await mount(tester, server, location: Routes.boothPayments(23));
+    await tester.enterText(find.byType(TextField), '29');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+    expect(server.queries.last, {'no': '29'});
+    await tester.tap(find.byTooltip('검색어 지우기'));
+    await tester.pumpAndSettle();
+    server.pendingSearch!.complete(
+      json({'code': 'APP_NOT_OPEN', 'message': '늦은 검색 실패'}, 503),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('오늘 결제 3건'), findsOneWidget);
+    expect(find.text('결제 번호를 검색하지 못했어요'), findsNothing);
+    expect(server.queries, [
+      <String, String>{},
+      {'no': '29'},
+      <String, String>{},
+    ]);
   });
 }
