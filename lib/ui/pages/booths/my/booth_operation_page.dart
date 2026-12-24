@@ -2,17 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../data/models/qr_pay.dart';
+import '../../../../data/models/menu_draft.dart';
 import '../../../../data/repositories/booth_menu_repository.dart';
 import '../../../components/feedback/feedback.dart';
 import '../../../navigation/app_top_bar.dart';
 import 'booth_operation_menu_list.dart';
+import 'booth_menu_editor_sheet.dart';
 
 /// 실제 운영 메뉴 화면. 진입할 때마다 서버 목록을 조회합니다.
-/// 추가/편집 바텀시트(APP-74), 실시간 구독(APP-75)은 별도 작업입니다.
+/// 메뉴 추가·수정과 사진 업로드를 연결합니다. 실시간 구독은 APP-75 범위입니다.
 class BoothOperationPage extends StatefulWidget {
-  const BoothOperationPage({super.key, required this.boothId, this.boothName});
+  const BoothOperationPage({
+    super.key,
+    required this.boothId,
+    this.boothName,
+    this.onPickPhoto,
+  });
   final int boothId;
   final String? boothName;
+
+  /// 생략하면 시트의 기기 사진 선택기를 사용합니다.
+  final Future<MenuPhoto?> Function()? onPickPhoto;
 
   @override
   State<BoothOperationPage> createState() => _BoothOperationPageState();
@@ -77,6 +87,77 @@ class _BoothOperationPageState extends State<BoothOperationPage> {
     });
   }
 
+  bool _isCurrent(int boothId, int generation) =>
+      mounted && widget.boothId == boothId && generation == _generation;
+
+  void _reflectMenu(PayMenu saved) {
+    setState(() {
+      final items = _menus!;
+      _menus = items.any((menu) => menu.id == saved.id)
+          ? [
+              for (final menu in items)
+                if (menu.id == saved.id) saved else menu,
+            ]
+          : [...items, saved];
+    });
+  }
+
+  Future<void> _editMenu([PayMenu? menu]) async {
+    final boothId = widget.boothId;
+    final generation = _generation;
+    final repository = _repository;
+    // 시트가 열려 있는 동안 생성 성공 ID를 유지하여 사진 재시도로 중복 생성하지 않습니다.
+    PayMenu? persisted = menu;
+    void requireCurrent() {
+      if (!_isCurrent(boothId, generation)) {
+        throw const MenuSaveException('부스 화면이 바뀌었어요. 시트를 닫고 다시 열어 주세요.');
+      }
+    }
+
+    await BoothMenuEditorSheet.show(
+      context,
+      menu: menu,
+      imageUrl: repository.imageUrl(menu?.imageUrl),
+      onPickPhoto: widget.onPickPhoto,
+      onSave: (draft) async {
+        requireCurrent();
+        final previous = persisted;
+        final saved = previous == null
+            ? await repository.createMenu(boothId, body: draft.toJson())
+            : await repository.updateMenu(
+                boothId,
+                previous.id,
+                body: draft.toJson(),
+              );
+        persisted = saved;
+        requireCurrent();
+        // 사진이 실패해도 이미 성공한 메뉴 정보와 ID는 보존합니다.
+        _reflectMenu(saved);
+        final photo = draft.photo;
+        if (photo == null) return saved;
+        final String imageUrl;
+        try {
+          imageUrl = await repository.uploadMenuPhoto(boothId, saved.id, photo);
+        } catch (error) {
+          requireCurrent();
+          throw MenuSaveException(
+            '메뉴 정보는 저장됐지만 사진을 올리지 못했어요. 다시 저장하면 같은 메뉴에 사진을 다시 올립니다.',
+            cause: error,
+          );
+        }
+        requireCurrent();
+        // 이름·가격 등은 Menu 응답, 사진 경로는 업로드 응답의 서버 값입니다.
+        final complete = PayMenu.fromJson({
+          ...saved.toJson(),
+          'imageUrl': imageUrl,
+        });
+        persisted = complete;
+        _reflectMenu(complete);
+        return complete;
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -117,6 +198,8 @@ class _BoothOperationPageState extends State<BoothOperationPage> {
       key: ValueKey(widget.boothId),
       menus: _menus!,
       onSaleChanged: _changeSale,
+      onAddMenu: () => _editMenu(),
+      onEditMenu: _editMenu,
       imageUrlOf: _repository.imageUrl,
     );
   }

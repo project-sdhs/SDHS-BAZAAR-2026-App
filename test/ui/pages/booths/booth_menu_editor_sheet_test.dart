@@ -133,7 +133,7 @@ void main() {
     );
     await saveButton(tester);
     expect(find.text('메뉴 이름을 입력해 주세요.'), findsOneWidget);
-    expect(find.text('올바른 가격을 입력해 주세요.'), findsOneWidget);
+    expect(find.text('가격은 1~100,000 크레딧으로 입력해 주세요.'), findsOneWidget);
     expect(saves, 0);
     await tester.enterText(find.byKey(const ValueKey('menu-name')), '김밥');
     await tester.pump();
@@ -270,4 +270,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+  for (final amount in [0, 1, 100000, 100001]) {
+    testWidgets('가격 $amount의 API 범위를 저장 전에 검사한다', (tester) async {
+      var calls = 0;
+      await open(
+        tester,
+        save: (_) async {
+          calls++;
+          return menu;
+        },
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('menu-price')),
+        '$amount',
+      );
+      await saveButton(tester);
+      final valid = amount >= 1 && amount <= 100000;
+      expect(calls, valid ? 1 : 0);
+      expect(
+        find.text('가격은 1~100,000 크레딧으로 입력해 주세요.'),
+        valid ? findsNothing : findsOneWidget,
+      );
+    });
+  }
 }

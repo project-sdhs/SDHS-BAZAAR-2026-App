@@ -1,3 +1,5 @@
+import '../../support/menu_photo_fixture.dart';
+
 import 'dart:convert';
 
 import 'package:bazaar_app/data/api/api_client.dart';
@@ -17,6 +19,7 @@ const responseMenu = {
 };
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   for (final route in ['create', 'update', 'sale']) {
     test('$route 문서 경로로 본문을 전달하고 서버가 확정한 PayMenu를 반환한다', () async {
       final body = route == 'sale'
@@ -152,4 +155,56 @@ void main() {
       throwsFormatException,
     );
   });
+  test('현재 부스·메뉴 ID의 사진 주소로 file을 올리고 서버 imageUrl을 읽는다', () async {
+    final photo = await menuTestPhoto();
+    final repo = BoothMenuRepository(
+      ApiClient(
+        baseUrl: 'http://test',
+        httpClient: MockClient((request) async {
+          expect(request.method, 'POST');
+          expect(request.url.path, '/booths/42/menus/307/image');
+          expect(
+            request.headers['content-type'],
+            startsWith('multipart/form-data; boundary='),
+          );
+          final multipart = latin1.decode(request.bodyBytes);
+          expect(
+            multipart.toLowerCase(),
+            contains('name="file"; filename="menu.png"'),
+          );
+          expect(multipart, contains(latin1.decode(photo.bytes)));
+          return http.Response(
+            '{"imageUrl":"/files/menus/307-server.webp"}',
+            200,
+          );
+        }),
+      ),
+    );
+    addTearDown(repo.close);
+    expect(
+      await repo.uploadMenuPhoto(42, 307, photo),
+      '/files/menus/307-server.webp',
+    );
+  });
+  for (final body in [
+    <String, Object?>{},
+    {'imageUrl': ''},
+    {'imageUrl': 123},
+  ]) {
+    test('잘못된 사진 업로드 응답을 성공으로 처리하지 않는다: $body', () async {
+      final photo = await menuTestPhoto();
+      final repo = BoothMenuRepository(
+        ApiClient(
+          httpClient: MockClient(
+            (_) async => http.Response(jsonEncode(body), 200),
+          ),
+        ),
+      );
+      addTearDown(repo.close);
+      await expectLater(
+        repo.uploadMenuPhoto(42, 307, photo),
+        throwsFormatException,
+      );
+    });
+  }
 }

@@ -161,7 +161,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('HTTP 최초 조회 실패도 다시 시도로 복구하며 편집 버튼은 비활성이다', (tester) async {
+  testWidgets('HTTP 최초 조회 실패도 다시 시도로 복구하며 추가·수정 버튼이 활성화된다', (tester) async {
     final server = MenuServer()..getFails = true;
     await mount(tester, server, location: Routes.boothOperation(23));
     expect(find.text('메뉴를 불러오지 못했어요'), findsOneWidget);
@@ -174,9 +174,9 @@ void main() {
       tester
           .widget<TextButton>(find.byKey(const ValueKey('booth-menu-add')))
           .onPressed,
-      isNull,
+      isNotNull,
     );
-    expect(find.byIcon(Icons.edit_outlined), findsNothing);
+    expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
   });
 
   testWidgets('직접 진입한 경로의 부스 ID를 사용하고 저장 중 HTTP 중복 요청을 막는다', (tester) async {

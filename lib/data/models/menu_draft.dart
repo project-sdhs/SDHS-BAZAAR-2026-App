@@ -52,3 +52,12 @@ class MenuPhoto {
   final String name;
   final Uint8List bytes;
 }
+
+/// 여러 단계의 메뉴 저장에서 사용자가 확인하고 다시 시도할 수 있는 오류입니다.
+class MenuSaveException implements Exception {
+  const MenuSaveException(this.message, {this.cause});
+  final String message;
+  final Object? cause;
+  @override
+  String toString() => message;
+}

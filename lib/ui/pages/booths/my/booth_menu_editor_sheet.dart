@@ -143,7 +143,9 @@ class _BoothMenuEditorSheetState extends State<BoothMenuEditorSheet> {
     } catch (error) {
       if (mounted) {
         setState(
-          () => _error = error is ApiException
+          () => _error = error is MenuSaveException
+              ? error.message
+              : error is ApiException
               ? error.message
               : '저장하지 못했어요. 입력 내용은 유지되니 다시 시도해 주세요.',
         );
@@ -254,7 +256,9 @@ class _BoothMenuEditorSheetState extends State<BoothMenuEditorSheet> {
       validator: (value) {
         if (price) {
           final amount = int.tryParse((value ?? '').replaceAll(',', ''));
-          if (amount == null || amount < 0) return '올바른 가격을 입력해 주세요.';
+          if (amount == null || amount < 1 || amount > 100000) {
+            return '가격은 1~100,000 크레딧으로 입력해 주세요.';
+          }
         } else if (id == 'menu-name' &&
             (value == null || value.trim().isEmpty)) {
           return '메뉴 이름을 입력해 주세요.';
