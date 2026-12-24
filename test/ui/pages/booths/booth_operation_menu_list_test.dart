@@ -244,6 +244,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), '타코야끼 12알');
     await tester.enterText(find.byType(TextFormField).at(1), '4200');
+    await tester.ensureVisible(find.text('저장하기'));
     await tester.tap(find.text('저장하기'));
     await tester.pumpAndSettle();
     final list = tester.widget<BoothOperationMenuList>(
