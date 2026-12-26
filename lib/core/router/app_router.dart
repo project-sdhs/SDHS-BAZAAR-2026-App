@@ -8,6 +8,7 @@ import '../../ui/pages/booths/booth_search_page.dart';
 import '../../ui/pages/booths/booths_page.dart';
 import '../../ui/pages/booths/my/booth_payments_page.dart';
 import '../../ui/pages/booths/my/booth_operation_page.dart';
+import '../../ui/pages/booths/my/booth_live_scope.dart';
 import '../../ui/pages/dev/button_catalog_page.dart';
 import '../../ui/pages/dev/basic_catalog_page.dart';
 import '../../ui/pages/dev/booth_view_catalog_page.dart';
@@ -34,8 +35,10 @@ import 'routes.dart';
 /// 2. 아래 `routes` 목록에 `GoRoute` 를 추가합니다.
 ///    하단 탭 안에 들어가는 화면이면 해당 탭의 `StatefulShellBranch` 안에 넣습니다.
 GoRouter createAppRouter({String? initialLocation}) {
+  final liveObserver = RouteObserver<PageRoute<dynamic>>();
   return GoRouter(
     initialLocation: initialLocation ?? Routes.onboarding,
+    observers: [liveObserver],
     routes: [
       GoRoute(
         path: Routes.boothPaymentsPattern,
@@ -45,9 +48,13 @@ GoRouter createAppRouter({String? initialLocation}) {
         },
         pageBuilder: (context, state) => MaterialPage<void>(
           key: state.pageKey,
-          child: BoothPaymentsPage(
+          child: BoothLiveScope(
             boothId: int.parse(state.pathParameters['boothId']!),
-            boothName: state.extra is String ? state.extra! as String : null,
+            observer: liveObserver,
+            child: BoothPaymentsPage(
+              boothId: int.parse(state.pathParameters['boothId']!),
+              boothName: state.extra is String ? state.extra! as String : null,
+            ),
           ),
         ),
       ),
@@ -59,9 +66,13 @@ GoRouter createAppRouter({String? initialLocation}) {
         },
         pageBuilder: (context, state) => MaterialPage<void>(
           key: state.pageKey,
-          child: BoothOperationPage(
+          child: BoothLiveScope(
             boothId: int.parse(state.pathParameters['boothId']!),
-            boothName: state.extra is String ? state.extra! as String : null,
+            observer: liveObserver,
+            child: BoothOperationPage(
+              boothId: int.parse(state.pathParameters['boothId']!),
+              boothName: state.extra is String ? state.extra! as String : null,
+            ),
           ),
         ),
       ),

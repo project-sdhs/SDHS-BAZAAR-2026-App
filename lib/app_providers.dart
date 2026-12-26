@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
 import 'data/api/api_client.dart';
+import 'data/repositories/booth_live_repository.dart';
 import 'data/repositories/booth_repository.dart';
 import 'data/repositories/booth_payment_repository.dart';
 import 'data/repositories/booth_menu_repository.dart';
@@ -24,6 +25,7 @@ class AppProviders extends StatelessWidget {
     this.classRepository,
     this.boothPaymentRepository,
     this.boothMenuRepository,
+    this.boothLiveRepository,
   });
 
   final Widget child;
@@ -43,6 +45,7 @@ class AppProviders extends StatelessWidget {
 
   final BoothPaymentRepository? boothPaymentRepository;
   final BoothMenuRepository? boothMenuRepository;
+  final BoothLiveRepository? boothLiveRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +63,16 @@ class AppProviders extends StatelessWidget {
         else
           Provider<BoothMenuRepository>(
             create: (_) => BoothMenuRepository(ApiClient()),
+            dispose: (_, repository) => repository.close(),
+          ),
+        if (boothLiveRepository case final repository?)
+          Provider<BoothLiveRepository>.value(value: repository)
+        else
+          Provider<BoothLiveRepository>(
+            create: (context) => BoothLiveRepository(
+              ApiClient(),
+              context.read<BoothPaymentRepository>(),
+            ),
             dispose: (_, repository) => repository.close(),
           ),
         if (boothRepository case final repository?)

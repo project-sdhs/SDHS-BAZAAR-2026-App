@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../../../support/booth_live_fixtures.dart';
 import '../../../support/fake_payment_repository.dart';
 
 void main() {
@@ -44,9 +45,7 @@ void main() {
             expect(request.method, 'GET');
             if (request.url.path == '/booths/$boothId/ops') {
               return http.Response(
-                jsonEncode({
-                  'today': {'paymentCount': 1},
-                }),
+                jsonEncode(boothOpsJson(boothId, paymentCount: 1)),
                 200,
                 headers: {'content-type': 'application/json; charset=utf-8'},
               );

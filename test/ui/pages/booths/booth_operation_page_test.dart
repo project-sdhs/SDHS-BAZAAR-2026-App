@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../../../support/booth_live_fixtures.dart';
 import '../../../support/fake_booth_repository.dart';
 import '../../../support/fake_payment_repository.dart';
 
@@ -85,6 +86,10 @@ Future<void> mount(
   final repository = BoothMenuRepository(
     ApiClient(baseUrl: 'http://test', httpClient: MockClient(server.call)),
   );
+  final ops = fakeOpsRepository();
+  final live = QuietBoothLiveRepository(ops);
+  addTearDown(ops.close);
+  addTearDown(live.close);
   final payment = FakePaymentRepository();
   final booths = FakeBoothRepository();
   final router = createAppRouter(initialLocation: location ?? Routes.my);
@@ -95,6 +100,7 @@ Future<void> mount(
   await tester.pumpWidget(
     AppProviders(
       boothMenuRepository: repository,
+      boothLiveRepository: live,
       paymentRepository: payment,
       boothRepository: booths,
       child: MaterialApp.router(routerConfig: router),
@@ -125,7 +131,8 @@ void main() {
     await tester.tap(saleSwitch);
     await tester.pumpAndSettle();
     expect(server.patchCalls, 1);
-    expect(server.paths.last, '/booths/23/menus/304/sale');
+    expect(server.paths, contains('/booths/23/menus/304/sale'));
+    expect(server.paths.last, '/booths/23/menus');
     expect(tester.widget<CupertinoSwitch>(saleSwitch).value, isFalse);
     expect(find.text('서버 라무네'), findsOneWidget);
     final amount = tester.widget<AppCreditAmount>(
@@ -139,7 +146,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(BoothOperationPage), findsNothing);
     await enter(tester);
-    expect(server.getCalls, 2);
+    expect(server.getCalls, 3);
     expect(tester.widget<CupertinoSwitch>(saleSwitch).value, isFalse);
     expect(find.text('품절'), findsOneWidget);
   });

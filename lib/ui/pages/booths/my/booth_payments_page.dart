@@ -4,13 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../data/models/booth_payment.dart';
+import '../../../../state/booth_live_state.dart';
 import '../../../../data/repositories/booth_payment_repository.dart';
 import '../../../components/feedback/feedback.dart';
 import '../../../navigation/app_top_bar.dart';
 import 'booth_payment_list.dart';
 import 'booth_payment_search_bar.dart';
+import 'booth_live_consumer.dart';
+import 'booth_live_header.dart';
 
-/// 운영 결제 번호 화면. 진입마다 첫 페이지를 새로 조회하며 구독은 APP-75 범위입니다.
+/// 새 결제 SSE와 5초 재조회로 완료 목록을 갱신합니다. 환불 항목은 서버 목록에서 빠집니다.
 class BoothPaymentsPage extends StatefulWidget {
   const BoothPaymentsPage({super.key, required this.boothId, this.boothName});
   final int boothId;
@@ -20,7 +23,8 @@ class BoothPaymentsPage extends StatefulWidget {
   State<BoothPaymentsPage> createState() => _BoothPaymentsPageState();
 }
 
-class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
+class _BoothPaymentsPageState extends State<BoothPaymentsPage>
+    with BoothLiveConsumer<BoothPaymentsPage> {
   List<BoothPayment> _payments = const [];
   String? _nextCursor;
   int? _totalCount;
@@ -33,6 +37,111 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
   Timer? _searchDebounce;
   int? _searchNo;
   String? _inputError;
+  int _windowPages = 1;
+  int _pageRevision = 0;
+  int? _quietGeneration;
+  bool _quietQueued = false;
+  Object? _refreshError;
+  bool get _liveActive =>
+      live != null && live!.active && live!.boothId == widget.boothId;
+
+  @override
+  void onLiveUpdate(bool refresh) {
+    if (live != null && !live!.active) {
+      // 숨겨지기 전 시작한 조회는 복귀 후 최신 목록을 덮어쓰지 않습니다.
+      _generation++;
+      _quietGeneration = null;
+      _quietQueued = false;
+      _loading = false;
+      _loadingMore = false;
+      _pageRevision++;
+      _searchDebounce?.cancel();
+      _searchDebounce = null;
+      return;
+    }
+    if (!_liveActive) return;
+    final count = live!.ops?.paymentCount;
+    if (count != null && count != _totalCount) {
+      setState(() => _totalCount = count);
+    }
+    if (refresh) unawaited(_refreshQuiet());
+  }
+
+  void _drainQuiet() {
+    if (_quietQueued &&
+        mounted &&
+        _liveActive &&
+        !_loading &&
+        !_loadingMore &&
+        _inputError == null &&
+        !(_searchDebounce?.isActive ?? false) &&
+        _quietGeneration != _generation) {
+      _quietQueued = false;
+      unawaited(_refreshQuiet());
+    }
+  }
+
+  Future<void> _refreshQuiet() async {
+    if (!mounted || !_liveActive || _inputError != null) return;
+    if (_loading ||
+        _loadingMore ||
+        (_searchDebounce?.isActive ?? false) ||
+        _quietGeneration == _generation) {
+      _quietQueued = true;
+      return;
+    }
+    if (_error != null && _payments.isEmpty) {
+      await _loadFirst();
+      return;
+    }
+    final generation = _generation;
+    final pageRevision = _pageRevision;
+    final boothId = widget.boothId;
+    final no = _searchNo;
+    final budget = no == null ? _windowPages : 1;
+    _quietGeneration = generation;
+    _quietQueued = false;
+    final fresh = <BoothPayment>[];
+    final seen = <String>{};
+    String? cursor;
+    try {
+      for (var page = 0; page < budget; page++) {
+        final result = await _repository.payments(
+          boothId,
+          no: no,
+          cursor: cursor,
+        );
+        if (!mounted || !_liveActive || generation != _generation) return;
+        if (_loadingMore || pageRevision != _pageRevision) {
+          _quietQueued = true;
+          return;
+        }
+        fresh.addAll(
+          result.items.where((payment) => no == null || payment.no == no),
+        );
+        cursor = result.nextCursor;
+        if (no != null || cursor == null) break;
+        if (!seen.add(cursor)) throw const FormatException('갱신 커서가 반복됐어요');
+      }
+      setState(() {
+        // 이전 목록과 합치지 않아 웹에서 환불되어 사라진 결제가 남지 않습니다.
+        _payments = _merge(const [], fresh);
+        _nextCursor = no == null ? cursor : null;
+        _refreshError = null;
+        _nextError = null;
+      });
+    } catch (failure) {
+      if (mounted && _liveActive && generation == _generation) {
+        setState(() => _refreshError = failure);
+        live?.reportDataFailure(failure);
+      }
+    } finally {
+      if (_quietGeneration == generation) {
+        _quietGeneration = null;
+        _drainQuiet();
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -116,6 +225,10 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
     final generation = ++_generation;
     final boothId = widget.boothId;
     final searchNo = _searchNo;
+    final currentLive = live ?? context.read<BoothLiveState?>();
+    _quietQueued = false;
+    _windowPages = 1;
+    _pageRevision++;
     setState(() {
       _loading = true;
       _loadingMore = false;
@@ -123,9 +236,12 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
       _nextError = null;
       _payments = const [];
       _nextCursor = null;
-      _totalCount = null;
+      _totalCount = currentLive?.ops?.paymentCount;
+      _refreshError = null;
     });
-    if (searchNo == null) unawaited(_loadCount(boothId, generation));
+    if (searchNo == null && currentLive == null) {
+      unawaited(_loadCount(boothId, generation));
+    }
     try {
       // 검색은 no를 보낸 한 번의 요청으로 처리합니다. 전체 목록을 순회하지 않습니다.
       final page = await _repository.payments(boothId, no: searchNo);
@@ -144,6 +260,9 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
         _error = error;
         _loading = false;
       });
+      live?.reportDataFailure(error);
+    } finally {
+      if (mounted && generation == _generation) _drainQuiet();
     }
   }
 
@@ -162,6 +281,7 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
     final cursor = _nextCursor;
     if (_loading || _loadingMore || cursor == null) return;
     final generation = _generation;
+    _pageRevision++;
     setState(() {
       _loadingMore = true;
       _nextError = null;
@@ -174,6 +294,7 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
       }
       setState(() {
         _payments = _merge(_payments, page.items);
+        _windowPages++;
         _nextCursor = page.nextCursor;
         _loadingMore = false;
       });
@@ -183,6 +304,12 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
         _nextError = error;
         _loadingMore = false;
       });
+      live?.reportDataFailure(error);
+    } finally {
+      if (mounted && generation == _generation) {
+        _pageRevision++;
+        _drainQuiet();
+      }
     }
   }
 
@@ -202,6 +329,7 @@ class _BoothPaymentsPageState extends State<BoothPaymentsPage> {
               description: keyboardOpen ? null : '캐셔 · 반장만 볼 수 있어요',
               compactTitle: keyboardOpen ? '결제 번호 검색' : null,
             ),
+            BoothLiveHeader(dataError: _refreshError, compact: keyboardOpen),
             BoothPaymentSearchBar(
               controller: _searchController,
               onChanged: _searchChanged,

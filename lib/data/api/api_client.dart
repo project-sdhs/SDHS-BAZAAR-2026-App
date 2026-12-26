@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'server_event.dart';
+
 /// 서버와 통신하는 기본 클라이언트.
 ///
 /// 서버 주소는 실행할 때 `--dart-define` 으로 바꿀 수 있습니다.
@@ -30,6 +32,8 @@ class ApiClient {
   static const Duration defaultTimeout = Duration(seconds: 15);
 
   final http.Client _http;
+  final _eventClosers = <Future<void> Function()>{};
+  bool _closed = false;
   final String baseUrl;
   final Duration timeout;
 
@@ -96,7 +100,105 @@ class ApiClient {
     ),
   );
 
-  void close() => _http.close();
+  /// 헤더 수신 시간과 스트림의 유휴 시간을 따로 제한합니다. 취소 시 요청도 중단합니다.
+  Stream<ServerEvent> eventStream(
+    String path, {
+    String? lastEventId,
+    Map<String, String>? headers,
+    Duration idleTimeout = const Duration(seconds: 60),
+  }) {
+    late StreamController<ServerEvent> controller;
+    final abort = Completer<void>();
+    StreamSubscription<ServerEvent>? subscription;
+    var stopped = false;
+    Future<void> stop() async {
+      if (stopped) return;
+      stopped = true;
+      if (!abort.isCompleted) abort.complete();
+      _eventClosers.remove(stop);
+      if (!controller.isClosed) unawaited(controller.close());
+      await subscription?.cancel();
+    }
+
+    void fail(Object error, StackTrace stack) {
+      if (stopped) return;
+      final Object failure = error is TimeoutException
+          ? ApiTimeoutException(error.duration ?? timeout)
+          : error is http.ClientException
+          ? ApiNetworkException(error.message)
+          : error;
+      controller.addError(failure, stack);
+      unawaited(stop());
+    }
+
+    Future<void> open() async {
+      if (_closed) {
+        unawaited(stop());
+        return;
+      }
+      _eventClosers.add(stop);
+      try {
+        final request = http.AbortableRequest(
+          'GET',
+          uri(path),
+          abortTrigger: abort.future,
+        );
+        request.headers.addAll(
+          _headers({
+            ...?headers,
+            'Accept': 'text/event-stream',
+            if (lastEventId != null && lastEventId.isNotEmpty)
+              'Last-Event-ID': lastEventId,
+          }),
+        );
+        request.headers.removeWhere(
+          (key, _) => key.toLowerCase() == 'content-type',
+        );
+        final response = await _http.send(request).timeout(timeout);
+        if (stopped) return;
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          _decode(await http.Response.fromStream(response).timeout(timeout));
+        }
+        final type =
+            response.headers['content-type'] ??
+            response.headers['Content-Type'] ??
+            '';
+        if (type.split(';').first.trim().toLowerCase() != 'text/event-stream') {
+          throw const FormatException('실시간 응답이 text/event-stream이 아니에요');
+        }
+        subscription = response.stream
+            .timeout(idleTimeout)
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())
+            .transform(const ServerEventDecoder())
+            .listen(
+              (event) {
+                if (!stopped) controller.add(event);
+              },
+              onError: fail,
+              onDone: () => unawaited(stop()),
+              cancelOnError: true,
+            );
+      } catch (error, stack) {
+        fail(error, stack);
+      }
+    }
+
+    controller = StreamController<ServerEvent>(
+      onListen: () => unawaited(open()),
+      onCancel: stop,
+    );
+    return controller.stream;
+  }
+
+  void close() {
+    if (_closed) return;
+    _closed = true;
+    for (final stop in _eventClosers.toList()) {
+      unawaited(stop());
+    }
+    _http.close();
+  }
 
   Map<String, String> _headers(Map<String, String>? extra) => {
     ..._jsonHeaders,
