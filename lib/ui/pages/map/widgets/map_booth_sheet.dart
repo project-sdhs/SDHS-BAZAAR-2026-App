@@ -22,6 +22,7 @@ class MapBoothSheet extends StatefulWidget {
     this.selectionCount = 0,
     this.imageUrlOf,
     this.onBoothTap,
+    this.onBoothFocused,
   });
 
   /// 지금 지도에 보이는 부스 (검색 · 학년으로 거른 뒤)
@@ -39,6 +40,10 @@ class MapBoothSheet extends StatefulWidget {
   /// 서버 상대 경로 → 전체 주소
   final String? Function(String? path)? imageUrlOf;
   final ValueChanged<MapMarker>? onBoothTap;
+
+  /// 카드 줄을 손으로 넘겨 멈췄을 때 맨 앞에 온 부스 (지도 마커 선택에 씁니다).
+  /// 마커를 골라서 자동으로 스크롤될 때는 부르지 않습니다.
+  final ValueChanged<MapMarker>? onBoothFocused;
 
   static const double radius = 20;
   static const double handleAreaHeight = 20;
@@ -82,6 +87,20 @@ class MapBoothSheet extends StatefulWidget {
     return height >= (collapsedHeight + expandedHeight) / 2;
   }
 
+  /// 카드 줄을 [offset] 만큼 넘겼을 때 맨 앞 카드의 순번.
+  /// 끝까지 넘기면 마지막 카드는 왼쪽까지 못 오므로 마지막 순번으로 봅니다.
+  static int focusedIndex({
+    required double offset,
+    required double maxScrollExtent,
+    required int count,
+  }) {
+    if (maxScrollExtent > 0 && offset >= maxScrollExtent - 0.5) {
+      return count - 1;
+    }
+    final index = (offset / (BoothViewSize.map.width! + cardGap)).round();
+    return index.clamp(0, count - 1);
+  }
+
   /// 카드 오른쪽 아래 글자. 1분이 안 되면 `도보 1분` 으로 적습니다.
   static String? walkLabel(int? minutes) =>
       minutes == null ? null : '도보 ${minutes < 1 ? 1 : minutes}분';
@@ -98,6 +117,12 @@ class _MapBoothSheetState extends State<MapBoothSheet> {
 
   /// 끄는 중인 시트 높이. 끌지 않을 때는 null.
   double? _dragHeight;
+
+  /// 손으로 카드 줄을 넘기는 중인지. 자동 스크롤과 구분합니다.
+  bool _userScrolling = false;
+
+  /// 카드를 넘겨서 방금 알린 부스. 이 선택으로는 카드 줄을 다시 움직이지 않습니다.
+  int? _focusedBoothId;
 
   List<MapMarker> get _sorted => MapBoothSheet.sortByDistance(widget.markers);
 
@@ -118,8 +143,9 @@ class _MapBoothSheetState extends State<MapBoothSheet> {
     final selected = widget.selectedBoothId;
     final selectionRequested =
         selected != null &&
-        (selected != oldWidget.selectedBoothId ||
-            widget.selectionCount != oldWidget.selectionCount);
+        (widget.selectionCount != oldWidget.selectionCount ||
+            (selected != oldWidget.selectedBoothId &&
+                selected != _focusedBoothId));
     if (!selectionRequested) {
       // 검색 · 학년으로 목록이 바뀌면 가장 가까운 부스부터 보이게 맨 앞으로 돌립니다.
       if (!_sameBooths(oldWidget.markers, widget.markers)) {
@@ -167,6 +193,26 @@ class _MapBoothSheetState extends State<MapBoothSheet> {
         .clamp(position.minScrollExtent, position.maxScrollExtent);
     if (!animate) return _cards.jumpTo(offset);
     _cards.animateTo(offset, duration: _duration, curve: Curves.easeOutCubic);
+  }
+
+  bool _onCardsScroll(ScrollNotification notification) {
+    if (notification is ScrollStartNotification) {
+      _userScrolling = notification.dragDetails != null;
+    } else if (notification is ScrollEndNotification && _userScrolling) {
+      _userScrolling = false;
+      final markers = _sorted;
+      if (markers.isEmpty) return false;
+      final metrics = notification.metrics;
+      final marker =
+          markers[MapBoothSheet.focusedIndex(
+            offset: metrics.pixels,
+            maxScrollExtent: metrics.maxScrollExtent,
+            count: markers.length,
+          )];
+      _focusedBoothId = marker.boothId;
+      widget.onBoothFocused?.call(marker);
+    }
+    return false;
   }
 
   void _onDragStart(DragStartDetails details) =>
@@ -255,17 +301,20 @@ class _MapBoothSheetState extends State<MapBoothSheet> {
                         ),
                       ),
                     )
-                  : ListView.separated(
-                      key: const ValueKey('MapBoothSheet.cards'),
-                      controller: _cards,
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.screenHorizontal,
+                  : NotificationListener<ScrollNotification>(
+                      onNotification: _onCardsScroll,
+                      child: ListView.separated(
+                        key: const ValueKey('MapBoothSheet.cards'),
+                        controller: _cards,
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.screenHorizontal,
+                        ),
+                        itemCount: markers.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(width: MapBoothSheet.cardGap),
+                        itemBuilder: (context, index) => _card(markers[index]),
                       ),
-                      itemCount: markers.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(width: MapBoothSheet.cardGap),
-                      itemBuilder: (context, index) => _card(markers[index]),
                     ),
             ),
             const SizedBox(height: MapBoothSheet.bottomPadding),

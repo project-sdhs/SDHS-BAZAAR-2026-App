@@ -257,6 +257,94 @@ void main() {
     expect(tester.getTopLeft(card).dx, 16);
   });
 
+  int? selectedMarker(WidgetTester tester) {
+    final selected = tester
+        .widgetList<BoothMarker>(find.byType(BoothMarker))
+        .where((marker) => marker.selected);
+    if (selected.isEmpty) return null;
+    final name = selected.single.name;
+    return _markers.firstWhere((marker) => marker.name == name).boothId;
+  }
+
+  final cardList = find.byKey(const ValueKey('MapBoothSheet.cards'));
+
+  /// 카드 줄을 [dx] 만큼 천천히 넘기고 멈춘 뒤 놓습니다 (튕겨 나가지 않게).
+  Future<void> swipeCards(WidgetTester tester, double dx) async {
+    final gesture = await tester.startGesture(tester.getCenter(cardList));
+    await gesture.moveBy(Offset(dx.sign * 20, 0)); // 끌기 시작으로 인정되는 거리
+    await gesture.moveBy(Offset(dx, 0));
+    await tester.pump(const Duration(milliseconds: 500));
+    await gesture.up();
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('카드 줄을 넘기면 맨 앞에 온 부스의 마커가 선택된다', (tester) async {
+    await _pumpMap(tester);
+    expect(selectedMarker(tester), isNull);
+
+    // 카드 한 장(264 + 간격 12)만큼: 거리순 두 번째 부스
+    await swipeCards(tester, -276);
+    expect(selectedMarker(tester), 21);
+
+    await swipeCards(tester, 276);
+    expect(selectedMarker(tester), 23);
+  });
+
+  testWidgets('카드를 넘겨 고를 때는 카드 줄을 억지로 다시 맞추지 않는다', (tester) async {
+    await _pumpMap(tester);
+
+    await swipeCards(tester, -240);
+    final card = find.byKey(const ValueKey('MapBoothSheet.card.21'));
+    expect(selectedMarker(tester), 21);
+    expect(tester.getTopLeft(card).dx, 16 + 276 - 240);
+  });
+
+  testWidgets('끝까지 넘기면 마지막 부스가 선택된다', (tester) async {
+    await _pumpMap(tester);
+
+    await swipeCards(tester, -2000);
+    expect(selectedMarker(tester), 99);
+  });
+
+  testWidgets('마커를 골라 자동으로 스크롤될 때는 선택이 바뀌지 않는다', (tester) async {
+    await _pumpMap(tester);
+
+    // 거리순 마지막 카드는 왼쪽까지 못 오므로, 스크롤 위치로 다시 고르면 안 됩니다.
+    await tester.tap(_mapMarker('위치 모름 부스'));
+    await tester.pumpAndSettle();
+    expect(selectedMarker(tester), 99);
+
+    await tester.tap(_mapMarker('2-1 와플'));
+    await tester.pumpAndSettle();
+    expect(selectedMarker(tester), 21);
+  });
+
+  testWidgets('카드를 넘긴 뒤 그 마커를 누르면 카드를 왼쪽에 맞춰 준다', (tester) async {
+    await _pumpMap(tester);
+
+    await swipeCards(tester, -240);
+    await tester.tap(_mapMarker('2-1 와플'));
+    await tester.pumpAndSettle();
+    final card = find.byKey(const ValueKey('MapBoothSheet.card.21'));
+    expect(tester.getTopLeft(card).dx, 16);
+  });
+
+  test('넘긴 위치에 맞는 카드 순번', () {
+    int index(double offset, {double max = 734}) => MapBoothSheet.focusedIndex(
+      offset: offset,
+      maxScrollExtent: max,
+      count: 4,
+    );
+
+    expect(index(0), 0);
+    expect(index(137), 0);
+    expect(index(139), 1);
+    expect(index(552), 2);
+    expect(index(734), 3);
+    expect(index(-30), 0);
+    expect(index(0, max: 0), 0);
+  });
+
   testWidgets('처음 선택한 부스가 있으면 그 카드가 보이게 열린다', (tester) async {
     await _pumpMap(tester, initialSelectedBoothId: 31);
 

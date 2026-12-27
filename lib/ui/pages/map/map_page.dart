@@ -146,6 +146,10 @@ class _MapPageState extends State<MapPage> {
     _selectionCount++;
   });
 
+  /// 카드 줄을 넘겨 고른 부스. 시트가 이미 그 카드를 보여 주므로 [_selectionCount] 는 그대로 둡니다.
+  void _focusBooth(MapMarker booth) =>
+      setState(() => _selectedBoothId = booth.boothId);
+
   Future<void> _showClusterBooths(List<MapMarker> booths) async {
     final booth = await MapClusterSheet.show(context, booths);
     if (booth != null && mounted) _selectBooth(booth);
@@ -246,6 +250,7 @@ class _MapPageState extends State<MapPage> {
               selectionCount: _selectionCount,
               imageUrlOf: _imageUrl,
               onBoothTap: _openBooth,
+              onBoothFocused: _focusBooth,
             ),
           ),
         ],
