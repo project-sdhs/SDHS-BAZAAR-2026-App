@@ -18,6 +18,10 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 
 import '../../../support/menu_photo_fixture.dart';
+import '../../../support/booth_live_fixtures.dart';
+
+import 'package:bazaar_app/data/repositories/booth_live_repository.dart';
+import 'package:bazaar_app/ui/pages/booths/my/booth_live_scope.dart';
 
 http.Response response(Object body, [int status = 200]) => http.Response(
   jsonEncode(body),
@@ -45,13 +49,18 @@ class EditorServer {
   bool failUpload = false;
   bool normalize = false;
   Completer<void>? pendingSave;
+  Completer<void>? pendingRead;
 
   Future<http.Response> call(http.Request request) async {
     final path = request.url.path;
     requests.add('${request.method} $path');
     if (request.method == 'GET') {
       expect(path, endsWith('/menus'));
-      return response({'items': menus});
+      final snapshot = response({'items': menus});
+      final delayed = pendingRead;
+      pendingRead = null;
+      if (delayed != null) await delayed.future;
+      return snapshot;
     }
     if (path.endsWith('/image')) {
       uploads++;
@@ -112,23 +121,42 @@ Future<void> mount(
   int boothId = 42,
   Future<MenuPhoto?> Function()? pick,
   Key? pageKey,
+  bool realtime = false,
 }) async {
   final repo = BoothMenuRepository(
     ApiClient(baseUrl: 'http://test', httpClient: MockClient(server.call)),
   );
   addTearDown(repo.close);
+  final ops = fakeOpsRepository();
+  final live = QuietBoothLiveRepository(ops);
+  addTearDown(ops.close);
+  addTearDown(live.close);
+  final observer = RouteObserver<PageRoute<dynamic>>();
   final router = GoRouter(
+    observers: [observer],
     routes: [
       GoRoute(
         path: '/',
-        builder: (_, _) => Provider.value(
-          value: repo,
-          child: BoothOperationPage(
+        builder: (_, _) {
+          final page = BoothOperationPage(
             key: pageKey,
             boothId: boothId,
             onPickPhoto: pick,
-          ),
-        ),
+          );
+          return MultiProvider(
+            providers: [
+              Provider<BoothMenuRepository>.value(value: repo),
+              Provider<BoothLiveRepository>.value(value: live),
+            ],
+            child: realtime
+                ? BoothLiveScope(
+                    boothId: boothId,
+                    observer: observer,
+                    child: page,
+                  )
+                : page,
+          );
+        },
       ),
     ],
   );
@@ -152,6 +180,93 @@ Future<void> save(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('APP-74+75: 사진 선택으로 백그라운드 복귀 후에도 입력을 유지하고 사진을 저장한다', (
+    tester,
+  ) async {
+    final photo = await menuTestPhoto();
+    final server = EditorServer();
+    await mount(
+      tester,
+      server,
+      realtime: true,
+      pick: () async {
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        return photo;
+      },
+    );
+    await edit(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('menu-name')),
+      '직접 편집한 메뉴',
+    );
+    server.menus.first['name'] = '다른 운영진의 메뉴';
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const ValueKey('menu-name')))
+          .controller!
+          .text,
+      '직접 편집한 메뉴',
+    );
+    await tester.ensureVisible(find.text('사진 바꾸기'));
+    await tester.tap(find.text('사진 바꾸기'));
+    await tester.pumpAndSettle();
+    await save(tester);
+    expect(server.updates, 1);
+    expect(server.uploads, 1);
+    expect(find.byType(BoothMenuEditorSheet), findsNothing);
+    final menu = tester
+        .widget<BoothOperationMenuList>(find.byType(BoothOperationMenuList))
+        .menus
+        .single;
+    expect(menu.name, '직접 편집한 메뉴');
+    expect(menu.imageUrl, '/files/menus/301-server.webp');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('APP-74+75: 저장 전의 지연 자동 조회는 저장 결과를 덮어쓰지 않는다', (tester) async {
+    final server = EditorServer();
+    await mount(tester, server, realtime: true);
+    final staleRead = Completer<void>();
+    server.pendingRead = staleRead;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+    expect(server.pendingRead, isNull);
+    await edit(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('menu-name')),
+      '저장한 최신 메뉴',
+    );
+    server.pendingSave = Completer<void>();
+    await tester.ensureVisible(find.text('저장하기'));
+    await tester.tap(find.text('저장하기'));
+    await tester.pump();
+    final reads = server.requests.where((r) => r.startsWith('GET')).length;
+    staleRead.complete();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+    expect(server.requests.where((r) => r.startsWith('GET')).length, reads);
+    server.pendingSave!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('저장한 최신 메뉴'), findsOneWidget);
+    expect(server.menus.single['name'], '저장한 최신 메뉴');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('실제 운영 화면에서 메뉴 추가 POST를 보내고 서버 응답으로 표시한다', (tester) async {
     final server = EditorServer()..normalize = true;
     await mount(tester, server);

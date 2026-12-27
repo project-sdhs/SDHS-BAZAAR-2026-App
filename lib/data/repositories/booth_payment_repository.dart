@@ -1,5 +1,6 @@
 import '../api/api_client.dart';
 import '../models/booth_payment.dart';
+import '../models/booth_ops.dart';
 
 class BoothPaymentRepository {
   BoothPaymentRepository(this._api);
@@ -19,19 +20,18 @@ class BoothPaymentRepository {
     ),
   );
 
-  /// 페이지에 불러온 개수를 오늘 전체 결제 건수로 표시하지 않습니다.
-  Future<int> todayPaymentCount(int boothId) async {
-    final body = await _api.getJson('/booths/$boothId/ops');
-    if (body is! Map<String, Object?> ||
-        body['today'] is! Map<String, Object?>) {
-      throw const FormatException('운영 요약 형식이 올바르지 않아요');
+  /// 운영 요약은 카드와 결제 목록에서 같은 모델을 사용합니다.
+  Future<BoothOps> ops(int boothId) async {
+    final state = BoothOps.fromJson(await _api.getJson('/booths/$boothId/ops'));
+    if (state.boothId != boothId) {
+      throw const FormatException('다른 부스의 운영 응답이에요');
     }
-    final count = (body['today']! as Map<String, Object?>)['paymentCount'];
-    if (count is! int || count < 0) {
-      throw const FormatException('결제 건수가 올바르지 않아요');
-    }
-    return count;
+    return state;
   }
+
+  /// 페이지에 불러온 개수를 오늘 전체 결제 건수로 표시하지 않습니다.
+  Future<int> todayPaymentCount(int boothId) async =>
+      (await ops(boothId)).paymentCount;
 
   void close() => _api.close();
 }

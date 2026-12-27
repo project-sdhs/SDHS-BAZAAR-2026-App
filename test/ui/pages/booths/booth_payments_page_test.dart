@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../../../support/booth_live_fixtures.dart';
 import '../../../support/booth_payment_fixtures.dart';
 import '../../../support/fake_booth_repository.dart';
 import '../../../support/fake_payment_repository.dart';
@@ -49,9 +50,12 @@ class PaymentsServer {
       if (failCount) {
         return json({'code': 'APP_NOT_OPEN', 'message': '요약 실패'}, 503);
       }
-      return json({
-        'today': {'paymentCount': 3},
-      });
+      return json(
+        boothOpsJson(
+          int.parse(request.url.path.split('/')[2]),
+          paymentCount: 3,
+        ),
+      );
     }
     expect(request.url.path.endsWith('/payments'), isTrue);
     final cursor = request.url.queryParameters['cursor'];
@@ -105,6 +109,8 @@ Future<void> mount(
   final repository = BoothPaymentRepository(
     ApiClient(baseUrl: 'http://test', httpClient: MockClient(server.call)),
   );
+  final live = QuietBoothLiveRepository(repository);
+  addTearDown(live.close);
   final payments = FakePaymentRepository();
   final booths = FakeBoothRepository();
   final router = createAppRouter(initialLocation: location ?? Routes.my);
@@ -115,6 +121,7 @@ Future<void> mount(
   await tester.pumpWidget(
     AppProviders(
       boothPaymentRepository: repository,
+      boothLiveRepository: live,
       paymentRepository: payments,
       boothRepository: booths,
       child: MaterialApp.router(

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../../support/booth_live_fixtures.dart';
 import '../../support/booth_payment_fixtures.dart';
 
 http.Response json(Object body, [int status = 200]) => http.Response(
@@ -103,9 +104,7 @@ void main() {
         httpClient: MockClient((request) async {
           expect(request.method, 'GET');
           expect(request.url.path, '/booths/23/ops');
-          return json({
-            'today': {'paymentCount': 97},
-          });
+          return json(boothOpsJson(23, paymentCount: 97));
         }),
       ),
     );
