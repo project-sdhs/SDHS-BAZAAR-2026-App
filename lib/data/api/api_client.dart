@@ -100,6 +100,24 @@ class ApiClient {
     ),
   );
 
+  /// JSON과 동일한 오류·시간 초과 처리를 적용하는 단일 파일 업로드입니다.
+  Future<Object?> postFileJson(
+    String path, {
+    required String filename,
+    required List<int> bytes,
+    Map<String, String>? headers,
+  }) async => (await _send(() async {
+    final request = http.MultipartRequest('POST', uri(path));
+    final uploadHeaders = _headers(headers)
+      ..removeWhere((key, _) => key.toLowerCase() == 'content-type');
+    // boundary를 포함하는 multipart Content-Type은 http 패키지가 설정합니다.
+    request.headers.addAll(uploadHeaders);
+    request.files.add(
+      http.MultipartFile.fromBytes('file', bytes, filename: filename),
+    );
+    return http.Response.fromStream(await _http.send(request));
+  })).body;
+
   /// 헤더 수신 시간과 스트림의 유휴 시간을 따로 제한합니다. 취소 시 요청도 중단합니다.
   Stream<ServerEvent> eventStream(
     String path, {
